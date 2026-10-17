@@ -1,9 +1,17 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PrankDialer Tycoon</title>
+<meta name="theme-color" content="#120a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PrankDialer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -50,12 +58,34 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
   padding:8px 18px 4px; font-size:12px; color:var(--muted); font-family:var(--pixel); font-size:9px;
   direction:ltr;
 }
+.language-picker{display:flex;align-items:center;gap:5px;font-family:"Rubik",system-ui,sans-serif;font-size:11px}
+.language-picker select{max-width:95px;padding:3px 5px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--line);font:inherit}
 .notch{width:90px;height:18px;background:#000;border-radius:0 0 12px 12px;margin-top:-10px}
 #screen{flex:1; display:flex; flex-direction:column; min-height:0; position:relative}
 @media (max-width:480px){
   .phone{border-radius:0;border:none;padding:0;box-shadow:none;height:100dvh}
-  .screen-wrap{border-radius:0;border:none}
+  .screen-wrap{border-radius:0;border:none;padding-bottom:env(safe-area-inset-bottom)}
+  /* The real phone already has a clock and a notch */
+  .statusbar{padding-top:calc(env(safe-area-inset-top) + 6px)}
+  .notch,#clock,.sb-net{display:none}
 }
+html,body{overscroll-behavior:none}
+button,.act,.opt,canvas{touch-action:manipulation; -webkit-user-select:none; user-select:none}
+/* ---------- Coin store ---------- */
+.coin-pack{display:flex; align-items:center; gap:12px; padding:12px; margin-bottom:9px; border-radius:16px; background:var(--panel); border:2px solid var(--line); position:relative}
+.coin-pack.hot{border-color:var(--yellow); box-shadow:0 0 14px rgba(255,210,63,.25)}
+.coin-pack .emo{font-size:30px; width:44px; text-align:center}
+.coin-pack .info{flex:1}
+.coin-pack .amt{font-family:var(--pixel); font-size:13px; color:var(--yellow)}
+.coin-pack .tag{position:absolute; top:-9px; inset-inline-start:12px; font-size:10px; font-weight:800; background:var(--pink); color:#fff; padding:2px 8px; border-radius:99px}
+.paypal{background:#ffc439; color:#111; font-weight:800; font-size:13px; padding:9px 12px; border-radius:12px; white-space:nowrap; text-decoration:none}
+.paypal:active{transform:translateY(2px)}
+.redeem{display:flex; gap:6px; margin-top:6px}
+.redeem input{flex:1; min-width:0; font:inherit; font-size:15px; letter-spacing:1px; text-transform:uppercase; padding:10px 12px; border-radius:12px; background:#000; color:var(--text); border:2px solid var(--line)}
+.redeem input:focus{outline:none; border-color:var(--cyan)}
+.store-note{font-size:11.5px; color:var(--muted); line-height:1.55; margin-top:10px}
+.install-hint{display:flex; align-items:center; gap:10px; font-size:12.5px; line-height:1.45; background:rgba(45,226,230,.1); border:1px solid var(--cyan); border-radius:14px; padding:10px 12px}
+.install-hint .x{margin-inline-start:auto; font-size:16px; color:var(--muted)}
 
 /* ---------- Generic ---------- */
 .scroll{flex:1; overflow-y:auto; padding:14px 16px 18px; scrollbar-width:thin; scrollbar-color:var(--line) transparent}
@@ -176,7 +206,7 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 #timeFill.low{background:var(--red); animation:blink .4s infinite}
 #timeTxt{font-family:var(--pixel); font-size:10px; width:30px; text-align:center; direction:ltr}
 .combo{font-family:var(--pixel); font-size:10px; color:var(--orange); min-width:70px; text-align:center; direction:ltr}
-.opts{display:flex; flex-direction:column; gap:7px; min-height:150px}
+.opts{display:flex; flex-direction:column; gap:7px; min-height:128px}
 .opt{display:flex; align-items:flex-start; gap:8px; text-align:right; padding:10px 11px; border-radius:14px;
   background:var(--panel2); border:2px solid var(--line); font-size:13.5px; line-height:1.4; animation:pop .2s ease-out both; box-shadow:0 3px 0 #0b0618}
 .opt:hover{border-color:var(--cyan)}
@@ -184,7 +214,67 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 .opt .k{font-family:var(--pixel); font-size:9px; background:#000; color:var(--yellow); border-radius:6px; padding:4px 5px; flex-shrink:0; margin-top:1px}
 .opt .c{font-size:16px; flex-shrink:0}
 .opt:nth-child(2){animation-delay:.05s}.opt:nth-child(3){animation-delay:.1s}
-.waiting{display:grid; place-items:center; min-height:150px; color:var(--muted); font-size:13px}
+[hidden]{display:none!important}
+/* ---------- Progression: level, missions, modal ---------- */
+.lvl{background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:14px; padding:10px 12px}
+.lvl-top{display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:6px}
+.lvl-top .t{color:var(--yellow); font-weight:800}
+.lvl-top .x{margin-inline-start:auto; font-size:11px; color:var(--muted)}
+.lvlbar,.mbar{height:8px; border-radius:99px; background:#000; overflow:hidden; border:1px solid var(--line)}
+.lvlbar i,.mbar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--cyan),var(--pink)); transition:width .4s}
+.missions{background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; gap:9px}
+.missions .mt{display:flex; align-items:center; gap:8px; font-weight:800; font-size:14px}
+.missions .mt .chip{margin-inline-start:auto}
+.mrow{display:grid; grid-template-columns:1fr auto; gap:3px 8px; font-size:12.5px}
+.mrow .mr{font-size:11px; color:var(--yellow); font-weight:800; white-space:nowrap}
+.mrow .mbar{grid-column:1 / -1}
+.mrow.done{opacity:.55}
+.mrow.done .mbar i{background:var(--green)}
+.modal-back{position:absolute; inset:0; z-index:50; background:rgba(8,4,20,.78); display:grid; place-items:center; padding:24px; animation:pop .25s ease-out}
+.modal{width:100%; background:var(--panel); border:2px solid var(--yellow); border-radius:22px; padding:20px 16px; text-align:center; display:flex; flex-direction:column; gap:10px; box-shadow:0 0 40px rgba(255,210,63,.35)}
+.modal .big{font-size:60px; line-height:1; animation:wobble 1s ease-in-out infinite}
+.modal h2{font-size:20px; color:var(--yellow)}
+.modal p{font-size:14px; color:var(--text); line-height:1.5}
+.mission-ticker{font-size:11px; font-weight:800; padding:5px 12px; background:rgba(255,210,63,.08); border-bottom:1px solid var(--line); color:var(--yellow); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.corner-stage canvas.shk{animation:shake .35s}
+.combo-chip{background:rgba(255,138,61,.2); border-color:var(--orange); color:var(--orange); font-weight:800}
+/* ---------- Smoking corner ---------- */
+.corner-hud{display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 12px; border-bottom:1px solid var(--line)}
+.w-guard{margin-inline-start:auto; font-size:11px; font-weight:800; color:var(--green)}
+.w-guard.chase{color:var(--red); animation:chaseblink .6s steps(2) infinite}
+@keyframes chaseblink{50%{opacity:.35}}
+.corner-stage{flex:1; min-height:0; position:relative; background:#1a2030}
+.corner-stage canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:pointer}
+.w-overlay{position:absolute; inset:0; background:rgba(127,29,29,.82); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; padding:16px; pointer-events:none}
+.w-overlay .big{font-size:44px}
+.w-overlay b{font-size:22px}
+.w-overlay span{font-size:13px; color:#fecaca}
+.corner-acts{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:8px 10px 4px; background:rgba(0,0,0,.3); border-top:1px solid var(--line)}
+.act{display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px; border-radius:14px; background:var(--panel2); border:2px solid var(--line); font-size:11px; font-weight:800}
+.act .ae{font-size:26px; line-height:1}
+.act:active{transform:translateY(2px)}
+.act:disabled{opacity:.4}
+.act.hot{border-color:var(--yellow); box-shadow:0 0 10px rgba(255,210,63,.4)}
+.corner-hint{font-size:10px; color:var(--muted); text-align:center; padding:2px 10px 8px; background:rgba(0,0,0,.3)}
+.talkbar{display:flex; gap:7px; margin-top:8px; align-items:stretch}
+.side{flex:0 0 46px; border-radius:14px; background:var(--panel2); border:2px solid var(--line); color:var(--text); font-size:18px; cursor:pointer}
+.side.on{border-color:var(--yellow); box-shadow:0 0 10px rgba(255,210,63,.35)}
+.mic{flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border-radius:14px; border:2px solid #ff8fd0;
+  background:linear-gradient(135deg,var(--pink),#b02cff); color:#fff; font:inherit; font-weight:800; font-size:14px; padding:8px 10px; cursor:pointer;
+  touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
+.mic.live{background:linear-gradient(135deg,#ff3b5c,#ff8a00); border-color:#ffd0a0; animation:micpulse 1s ease-in-out infinite}
+.mic canvas{width:84px; height:26px; display:none}
+.mic.live canvas{display:block}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,92,.6)}50%{box-shadow:0 0 0 9px rgba(255,59,92,0)}}
+.presets{display:flex; gap:6px; overflow-x:auto; padding:8px 0 2px; scrollbar-width:thin; scrollbar-color:var(--line) transparent}
+.preset{flex:0 0 auto; max-width:210px; white-space:normal; text-align:start; font:inherit; font-size:12px; line-height:1.35; padding:7px 10px;
+  border-radius:12px; background:rgba(255,210,63,.1); border:1px solid var(--yellow); color:var(--text); cursor:pointer}
+.preset:active{transform:translateY(2px)}
+.typebox{display:flex; gap:6px; margin-top:8px}
+.typebox input{flex:1; min-width:0; font:inherit; font-size:14px; padding:9px 12px; border-radius:12px; background:#000; color:var(--text); border:2px solid var(--line)}
+.typebox input:focus{outline:none; border-color:var(--cyan)}
+.bub.me.live{opacity:.8; border:1px dashed rgba(255,255,255,.7); background:rgba(255,63,164,.35)}
+.waiting{display:grid; place-items:center; min-height:128px; color:var(--muted); font-size:13px}
 
 /* ---------- FX ---------- */
 .shake{animation:shake .45s}
@@ -228,7 +318,7 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 <body>
 <div class="phone" id="phone">
   <div class="screen-wrap" id="wrap">
-    <div class="statusbar"><span id="clock">12:00</span><span class="notch"></span><span>📶 4G 🔋</span></div>
+    <div class="statusbar"><span id="clock">12:00</span><span class="notch"></span><label class="language-picker"><span id="languageLabel">Language</span><select id="language" aria-label="Language"></select></label><span class="sb-net">📶 4G 🔋</span></div>
     <div id="screen"></div>
   </div>
 </div>
@@ -249,6 +339,110 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = n => n.toLocaleString("en-US");
 
+const LANGUAGES = [
+  ["en", "English"], ["he", "עברית"], ["ar", "العربية"], ["es", "Español"],
+  ["fr", "Français"], ["de", "Deutsch"], ["ru", "Русский"], ["pt", "Português"],
+  ["ja", "日本語"], ["zh", "中文"],
+];
+const UI = {
+  en: { storeCoins: "Coins", coinsTitle: "Get coins", buyPaypal: "Pay with PayPal", redeemTitle: "Got a code? Enter it here", redeemBtn: "Redeem", redeemOk: "Code redeemed!", redeemBad: "That code isn't valid", redeemUsed: "This code was already used on this device", redeemNoCrypto: "Codes need the game to be opened from a secure address (https)", afterPay: "After paying you'll get a code by email (to the address you paid from), usually within 24 hours. Enter it below.", storeNote: "Payment is made via PayPal to the game's creator. Coins arrive with a code you enter here. A PayPal account requires age 18+: kids, ask a parent. Coins stay on this device.", bestValue: "Best value", popular: "Popular", installHint: "Install on iPhone: tap Share ⬆️ then \"Add to Home Screen\"", missions: "Missions", dailyTitle: "Daily gift · day {d} in a row!", dailyBody: "Come back tomorrow for an even bigger gift 🔥", dailyBtn: "Nice!", levelUp: "Level", levelBtn: "Let's go!", missionDone: "Mission complete", escaped: "😎 You got away!", epicFail: "😂 EPIC FAIL", saraCaught: "Sara caught you!", corner: "Smoking Corner", breakRoom: "Break Room", backCorner: "Back to the corner", act_fart: "Fart", act_pee: "Pee", act_poop: "Poop", act_annoy: "Annoy", act_ruin: "Ruin call", act_phone: "Call!", cornerHint: "Move: arrows / WASD or tap the yard · Actions: keys 1-4 · The ☎️ payphone starts a real prank call · Watch out for Moti 👴 and Sara 👩‍🏫", caughtTitle: "Moti caught you!", caughtSub: "Suspended! You lose a third of the chaos coins from this break.", guardPatrol: "👴 Moti on patrol", guardChase: "🚨 Moti is after you!", guardSlip: "👴 Moti slipped! 🤣", soundboard: "Corner soundboard", prankGen: "Random prank generator", prankGenHint: "Hit the button for a prank idea!", prankGenBtn: "New prank", kids: "The 10 kids in the corner", talk: "Hold to talk", listening: "Listening... release to send", ideas: "Quick ideas", typeHint: "Type what you'd say...", noMic: "No speech recognition in this browser. Type instead (Chrome, Edge and Safari support the mic).", micDenied: "No mic access. Allow the microphone and open the game via http://localhost or https.", noSpeech: "Didn't catch that. Try again!", language: "Language", start: "Start a prank", shop: "Shop", achievements: "Achievements", calls: "calls", wins: "meltdowns", combo: "Best combo", sound: "Sound", speech: "Voice", howto: "How to play", choose: "Set up your prank", caller: "1 · Choose your caller", callerHint: "(your voice)", victim: "2 · Choose a target", weakness: "red = weakness, blue = resistant", dial: "Call now!", owned: "Owned", unlocked: "Unlocked", max: "MAXED", level: "Level", bonus: "Every achievement earns 50 coins", rage: "Rage", suspicion: "Suspicion", you: "You", weak: "Weakness", resistant: "Resistant", dialing: "Private number · dialing...", ringing: "Ringing...", connected: "Connected", wait: "Connecting...", seconds: "s", hangup: "Hang up", storePersonas: "🎭 Callers", storeVictims: "🎯 Targets", storePacks: "📚 Joke packs", storeUpgrades: "⚙️ Upgrades", conversations: "jokes", greeting: "Hello?! Who is this?", low: "What do you want? Make it quick!", mid: "Are you kidding me?!", high: "I'm about to lose it!", suspicious: "Wait... is this a prank?", timeout: "Hello? Are you still there?", caught: "Nice try. I'm hanging up!", explode: "That's it! I'm done with this call!", resultWin: "They lost it!", resultQuit: "Call ended", resultCaught: "You got caught!", same: "📞 Call again", other: "🎯 Choose another target", home: "🏠 Home", base: "Base reward", consolation: "Consolation prize", comboBonus: "Combo bonus (max", perfect: "Perfect call", fast: "Speed bonus", tycoonBonus: "Tycoon contract", victimLabel: "Target", finalRage: "Final rage", finalSuspicion: "Final suspicion", lines: "Jokes / killer lines", misses: "Flops / silences", newAchievements: "🏆 New achievements", quoteWin: "Legendary. The neighbors heard everything.", quoteQuit: "Even the greatest pranksters need a break.", quoteCaught: "Less cliches, more nonsense. Try again!", ringFx: "[RING RING]", clickFx: "[CLICK] — call connected", busyFx: "[CLICK] — target hung up", awkwardFx: "[AWKWARD SILENCE]", deadAir: "[DEAD AIR]", slamFx: "[TELEPHONE SLAM]", rageFx: "[RAGE NOISES]", disconnect: "[BEEP... BEEP... BEEP...]", purchase: "Buy" },
+  he: { storeCoins: "מטבעות", coinsTitle: "קנה מטבעות", buyPaypal: "לתשלום ב-PayPal", redeemTitle: "קיבלת קוד? הזן אותו כאן", redeemBtn: "מימוש", redeemOk: "הקוד מומש!", redeemBad: "הקוד לא תקין", redeemUsed: "הקוד הזה כבר מומש במכשיר הזה", redeemNoCrypto: "כדי לממש קודים צריך לפתוח את המשחק מכתובת מאובטחת (https)", afterPay: "אחרי התשלום תקבל קוד למייל שממנו שילמת, בדרך כלל תוך 24 שעות. מזינים אותו כאן למטה.", storeNote: "התשלום ב-PayPal ישירות ליוצר המשחק. המטבעות מגיעים בקוד שמזינים כאן. חשבון PayPal מגיל 18: ילדים, בקשו מהורה. המטבעות נשמרים במכשיר הזה.", bestValue: "הכי משתלם", popular: "פופולרי", installHint: "להתקנה באייפון: לחץ על שיתוף ⬆️ ואז ״הוסף למסך הבית״", missions: "משימות", dailyTitle: "מתנה יומית · יום {d} ברצף!", dailyBody: "תחזור מחר בשביל מתנה עוד יותר גדולה 🔥", dailyBtn: "תודה!", levelUp: "רמה", levelBtn: "יאללה!", missionDone: "משימה הושלמה", escaped: "😎 ברחת!", epicFail: "😂 אפיק פייל", saraCaught: "שרה תפסה אותך!", corner: "פינת עישון", breakRoom: "חדר הפסקה", backCorner: "חזרה לפינה", act_fart: "להפליץ", act_pee: "להשתין", act_poop: "לחרבן", act_annoy: "להציק", act_ruin: "להרוס שיחה", act_phone: "להתקשר!", cornerHint: "הזזה: חצים / WASD או לחיצה על החצר · פעולות: מקשים 1-4 · הטלפון הציבורי ☎️ = שיחת מתיחה אמיתית · היזהר ממוטי 👴 ומשרה 👩‍🏫", caughtTitle: "מוטי תפס אותך!", caughtSub: "השעיה! הלך לך שליש ממטבעות הכאוס של ההפסקה הזאת.", guardPatrol: "👴 מוטי מסייר", guardChase: "🚨 מוטי רודף אחריך!", guardSlip: "👴 מוטי החליק! 🤣", soundboard: "רמקול פינת עישון", prankGen: "מחולל מתיחות אקראי", prankGenHint: "לחץ על הכפתור לרעיון למתיחה!", prankGenBtn: "שלוף מתיחה חדשה", kids: "10 השחקנים בפינה", talk: "החזק ודבר", listening: "מקשיב... שחרר לשליחה", ideas: "רעיונות מהירים", typeHint: "הקלד מה להגיד...", noMic: "אין זיהוי דיבור בדפדפן הזה. אפשר להקליד במקום (Chrome, Edge ו-Safari תומכים במיקרופון).", micDenied: "אין גישה למיקרופון. אשר הרשאה ופתח את המשחק דרך http://localhost או https.", noSpeech: "לא שמעתי כלום. נסה שוב!", language: "שפה", start: "התחל מתיחה", shop: "חנות", achievements: "הישגים", calls: "שיחות", wins: "פיצוצים", combo: "שיא קומבו", sound: "צלילים", speech: "דיבור", howto: "איך משחקים?", choose: "הכנה למתיחה", caller: "1 · מי אתה היום?", callerHint: "(קול המתקשר)", victim: "2 · בחר קורבן", weakness: "אדום = נקודת תורפה, תכלת = חסין", dial: "חייג עכשיו!", owned: "שלך", unlocked: "פתוח", max: "מקסימום", level: "רמה", bonus: "כל הישג = 50 🪙 בונוס", rage: "עצבים", suspicion: "חשד", you: "אתה", weak: "תורפה", resistant: "חסין", dialing: "מספר חסוי · מחייג...", ringing: "מצלצל...", connected: "מחובר", wait: "ממתין לחיבור...", seconds: "ש׳", hangup: "נתק", storePersonas: "🎭 דמויות", storeVictims: "🎯 קורבנות", storePacks: "📚 משפטים", storeUpgrades: "⚙️ שדרוגים", conversations: "משפטים", greeting: "מי זה לעזאזל?!", low: "מה אתה רוצה? דבר מהר!", mid: "אתה צוחק עליי?!", high: "אני עומד להתפוצץ!", suspicious: "רגע... זאת מתיחה?", timeout: "הלו? אתה עדיין שם?", caught: "ניסיון יפה. אני מנתק!", explode: "די! נמאס לי מהשיחה הזאת!", resultWin: "הקורבן התפוצץ!", resultQuit: "השיחה הסתיימה", resultCaught: "נתפסת!", same: "📞 שוב, אותו קורבן", other: "🎯 קורבן אחר", home: "🏠 בית", base: "פרס בסיס", consolation: "פרס ניחומים", comboBonus: "בונוס קומבו (מקס׳", perfect: "שיחה מושלמת", fast: "בונוס מהירות", tycoonBonus: "חוזה טייקון", victimLabel: "קורבן", finalRage: "עצבים בסיום", finalSuspicion: "חשד בסיום", lines: "משפטים / פגיעות קטלניות", misses: "פספוסים / שתיקות", newAchievements: "🏆 הישגים חדשים", quoteWin: "אגדה. השכנים שמעו הכל.", quoteQuit: "גם למתיחנים הגדולים מגיעה הפסקה.", quoteCaught: "פחות קלישאות, יותר שטויות. נסה שוב!", ringFx: "[RING RING]", clickFx: "[CLICK] — השיחה התחברה", busyFx: "[CLICK] — הקורבן ניתק", awkwardFx: "[שתיקה מביכה]", deadAir: "[שקט בשידור]", slamFx: "[טריקת טלפון]", rageFx: "[רעשי עצבים]", disconnect: "[טוּט... טוּט... טוּט...]", purchase: "קנייה" },
+  es: { language: "Idioma", start: "Empezar una broma", shop: "Tienda", achievements: "Logros", calls: "llamadas", wins: "estallidos", combo: "Mejor combo", sound: "Sonido", speech: "Voz", howto: "Cómo jugar", choose: "Prepara tu broma", caller: "1 · Elige quién eres", callerHint: "(voz del bromista)", victim: "2 · Elige una víctima", weakness: "rojo = debilidad, azul = resistencia", dial: "¡Llamar ahora!", owned: "Tuyo", unlocked: "Desbloqueado", max: "AL MÁXIMO", level: "Nivel", bonus: "Cada logro da 50 monedas", rage: "Ira", suspicion: "Sospecha", you: "Tú", weak: "Débil ante", resistant: "Resistente a", dialing: "Número oculto · llamando...", ringing: "Llamando...", connected: "Conectado", wait: "Conectando...", seconds: "s", hangup: "Colgar", storePersonas: "🎭 Personajes", storeVictims: "🎯 Víctimas", storePacks: "📚 Bromas", storeUpgrades: "⚙️ Mejoras", conversations: "bromas", greeting: "¿¡Quién es?!", low: "¿Qué quieres? ¡Rápido!", mid: "¿Te estás burlando de mí?", high: "¡Voy a perder los nervios!", suspicious: "Espera... ¿es una broma?", timeout: "¿Hola? ¿Sigues ahí?", caught: "Buen intento. ¡Voy a colgar!", explode: "¡Basta! ¡Se acabó esta llamada!", resultWin: "¡Perdió los nervios!", resultQuit: "Llamada terminada", resultCaught: "¡Te descubrieron!", same: "📞 Llamar de nuevo", other: "🎯 Elegir otra víctima", home: "🏠 Inicio", base: "Recompensa base", consolation: "Premio de consolación", comboBonus: "Bono de combo (máx.", perfect: "Llamada perfecta", fast: "Bono de velocidad", tycoonBonus: "Contrato de magnate", victimLabel: "Víctima", finalRage: "Ira final", finalSuspicion: "Sospecha final", lines: "Bromas / golpes maestros", misses: "Fallos / silencios", newAchievements: "🏆 Nuevos logros", quoteWin: "Legendario. Todo el vecindario lo oyó.", quoteQuit: "Hasta los mejores bromistas necesitan un descanso.", quoteCaught: "Menos clichés, más disparates. ¡Prueba otra vez!", ringFx: "[RING RING]", clickFx: "[CLICK] — llamada conectada", busyFx: "[CLICK] — la víctima colgó", awkwardFx: "[SILENCIO INCÓMODO]", deadAir: "[SILENCIO]", slamFx: "[PORTAZO]", rageFx: "[RUIDOS DE FURIA]", disconnect: "[BIP... BIP... BIP...]", purchase: "Comprar" },
+  fr: { language: "Langue", start: "Lancer une blague", shop: "Boutique", achievements: "Succès", calls: "appels", wins: "explosions", combo: "Meilleur combo", sound: "Son", speech: "Voix", howto: "Comment jouer", choose: "Préparez votre blague", caller: "1 · Choisissez votre personnage", callerHint: "(voix du blagueur)", victim: "2 · Choisissez une cible", weakness: "rouge = faiblesse, bleu = résistance", dial: "Appeler !", owned: "À vous", unlocked: "Débloqué", max: "MAXIMUM", level: "Niveau", bonus: "Chaque succès rapporte 50 pièces", rage: "Colère", suspicion: "Soupçon", you: "Vous", weak: "Faiblesse", resistant: "Résistance", dialing: "Numéro masqué · appel...", ringing: "Ça sonne...", connected: "Connecté", wait: "Connexion...", seconds: "s", hangup: "Raccrocher", storePersonas: "🎭 Personnages", storeVictims: "🎯 Cibles", storePacks: "📚 Blagues", storeUpgrades: "⚙️ Améliorations", conversations: "blagues", greeting: "Allô ?! Qui est là ?", low: "Qu'est-ce que vous voulez ? Vite !", mid: "Vous vous moquez de moi ?", high: "Je vais craquer !", suspicious: "Attendez... c'est une blague ?", timeout: "Allô ? Vous êtes toujours là ?", caught: "Bien essayé. Je raccroche !", explode: "Ça suffit ! J'en ai assez de cet appel !", resultWin: "Il a craqué !", resultQuit: "Appel terminé", resultCaught: "Vous êtes démasqué !", same: "📞 Rappeler", other: "🎯 Choisir une autre cible", home: "🏠 Accueil", base: "Récompense de base", consolation: "Prix de consolation", comboBonus: "Bonus combo (max.", perfect: "Appel parfait", fast: "Bonus de vitesse", tycoonBonus: "Contrat de magnat", victimLabel: "Cible", finalRage: "Colère finale", finalSuspicion: "Soupçon final", lines: "Blagues / coups décisifs", misses: "Ratés / silences", newAchievements: "🏆 Nouveaux succès", quoteWin: "Légendaire. Tout le voisinage a entendu.", quoteQuit: "Même les meilleurs blagueurs ont besoin d'une pause.", quoteCaught: "Moins de clichés, plus d'absurde. Réessayez !", ringFx: "[DRING DRING]", clickFx: "[CLIC] — appel connecté", busyFx: "[CLIC] — la cible a raccroché", awkwardFx: "[SILENCE GÊNANT]", deadAir: "[SILENCE]", slamFx: "[TÉLÉPHONE CLAQUÉ]", rageFx: "[BRUITS DE COLÈRE]", disconnect: "[BIP... BIP... BIP...]", purchase: "Acheter" },
+  de: { language: "Sprache", start: "Streich starten", shop: "Laden", achievements: "Erfolge", calls: "Anrufe", wins: "Ausraster", combo: "Bester Combo", sound: "Ton", speech: "Stimme", howto: "Spielanleitung", choose: "Streich vorbereiten", caller: "1 · Wähle deine Rolle", callerHint: "(deine Stimme)", victim: "2 · Wähle ein Ziel", weakness: "rot = Schwäche, blau = resistent", dial: "Jetzt anrufen!", owned: "Deins", unlocked: "Freigeschaltet", max: "MAXIMAL", level: "Stufe", bonus: "Jeder Erfolg bringt 50 Münzen", rage: "Wut", suspicion: "Verdacht", you: "Du", weak: "Schwäche", resistant: "Resistent", dialing: "Unbekannte Nummer · wählt...", ringing: "Es klingelt...", connected: "Verbunden", wait: "Verbindung...", seconds: "s", hangup: "Auflegen", storePersonas: "🎭 Rollen", storeVictims: "🎯 Ziele", storePacks: "📚 Sprüche", storeUpgrades: "⚙️ Upgrades", conversations: "Sprüche", greeting: "Hallo?! Wer ist da?", low: "Was willst du? Schnell!", mid: "Willst du mich veräppeln?", high: "Gleich platze ich!", suspicious: "Moment... ist das ein Streich?", timeout: "Hallo? Noch da?", caught: "Netter Versuch. Ich lege auf!", explode: "Schluss jetzt! Ich habe genug von diesem Anruf!", resultWin: "Die Nerven liegen blank!", resultQuit: "Anruf beendet", resultCaught: "Erwischt!", same: "📞 Nochmal anrufen", other: "🎯 Anderes Ziel wählen", home: "🏠 Startseite", base: "Grundbelohnung", consolation: "Trostpreis", comboBonus: "Combo-Bonus (max.", perfect: "Perfekter Anruf", fast: "Tempo-Bonus", tycoonBonus: "Tycoon-Vertrag", victimLabel: "Ziel", finalRage: "Wut am Ende", finalSuspicion: "Verdacht am Ende", lines: "Sprüche / Volltreffer", misses: "Fehlschläge / Pausen", newAchievements: "🏆 Neue Erfolge", quoteWin: "Legendär. Die ganze Nachbarschaft hat's gehört.", quoteQuit: "Auch die besten Scherzkekse brauchen mal Pause.", quoteCaught: "Weniger Klischees, mehr Unsinn. Versuch's nochmal!", ringFx: "[RING RING]", clickFx: "[KLICK] — Anruf verbunden", busyFx: "[KLICK] — Ziel hat aufgelegt", awkwardFx: "[PEINLICHE STILLE]", deadAir: "[STILLE]", slamFx: "[TELEFONKNALL]", rageFx: "[WUTGERÄUSCHE]", disconnect: "[PIEP... PIEP... PIEP...]", purchase: "Kaufen" },
+  ru: { language: "Язык", start: "Начать розыгрыш", shop: "Магазин", achievements: "Достижения", calls: "звонков", wins: "вспышек гнева", combo: "Лучшее комбо", sound: "Звук", speech: "Голос", howto: "Как играть", choose: "Подготовка розыгрыша", caller: "1 · Выбери персонажа", callerHint: "(голос звонящего)", victim: "2 · Выбери жертву", weakness: "красный = слабость, синий = устойчивость", dial: "Звонить!", owned: "Куплено", unlocked: "Открыто", max: "МАКСИМУМ", level: "Уровень", bonus: "За каждое достижение — 50 монет", rage: "Гнев", suspicion: "Подозрение", you: "Ты", weak: "Слабость", resistant: "Устойчивость", dialing: "Скрытый номер · набор...", ringing: "Звонок...", connected: "На связи", wait: "Соединение...", seconds: "с", hangup: "Завершить", storePersonas: "🎭 Персонажи", storeVictims: "🎯 Жертвы", storePacks: "📚 Шутки", storeUpgrades: "⚙️ Улучшения", conversations: "шуток", greeting: "Алло?! Кто это?!", low: "Чего тебе? Быстрее!", mid: "Ты издеваешься?!", high: "Я сейчас взорвусь!", suspicious: "Постой... это розыгрыш?", timeout: "Алло? Ты ещё там?", caught: "Хорошая попытка. Я отключаюсь!", explode: "Хватит! С меня довольно этого звонка!", resultWin: "Жертва сорвалась!", resultQuit: "Звонок завершён", resultCaught: "Тебя раскрыли!", same: "📞 Позвонить ещё раз", other: "🎯 Выбрать другую жертву", home: "🏠 Домой", base: "Базовая награда", consolation: "Утешительный приз", comboBonus: "Бонус комбо (макс.", perfect: "Идеальный звонок", fast: "Бонус скорости", tycoonBonus: "Контракт магната", victimLabel: "Жертва", finalRage: "Итоговый гнев", finalSuspicion: "Итоговое подозрение", lines: "Шуток / метких фраз", misses: "Промахов / пауз", newAchievements: "🏆 Новые достижения", quoteWin: "Легендарно. Весь район всё слышал.", quoteQuit: "Даже великим шутникам нужен перерыв.", quoteCaught: "Меньше клише, больше абсурда. Попробуй ещё!", ringFx: "[ЗВОНОК]", clickFx: "[ЩЁЛК] — звонок соединён", busyFx: "[ЩЁЛК] — жертва отключилась", awkwardFx: "[НЕЛОВКОЕ МОЛЧАНИЕ]", deadAir: "[ТИШИНА]", slamFx: "[ТЕЛЕФОННАЯ ТРУБКА]", rageFx: "[ЗВУКИ ЯРОСТИ]", disconnect: "[БИП... БИП... БИП...]", purchase: "Купить" },
+  pt: { language: "Idioma", start: "Começar uma pegadinha", shop: "Loja", achievements: "Conquistas", calls: "chamadas", wins: "explosões", combo: "Melhor combo", sound: "Som", speech: "Voz", howto: "Como jogar", choose: "Prepare sua pegadinha", caller: "1 · Escolha seu personagem", callerHint: "(voz do brincalhão)", victim: "2 · Escolha um alvo", weakness: "vermelho = fraqueza, azul = resistência", dial: "Ligar agora!", owned: "Seu", unlocked: "Desbloqueado", max: "NO MÁXIMO", level: "Nível", bonus: "Cada conquista rende 50 moedas", rage: "Raiva", suspicion: "Suspeita", you: "Você", weak: "Fraqueza", resistant: "Resistente", dialing: "Número privado · discando...", ringing: "Chamando...", connected: "Conectado", wait: "Conectando...", seconds: "s", hangup: "Desligar", storePersonas: "🎭 Personagens", storeVictims: "🎯 Alvos", storePacks: "📚 Piadas", storeUpgrades: "⚙️ Melhorias", conversations: "piadas", greeting: "Alô?! Quem é?!", low: "O que você quer? Rápido!", mid: "Está tirando sarro de mim?!", high: "Vou perder a cabeça!", suspicious: "Espera... isso é uma pegadinha?", timeout: "Alô? Ainda está aí?", caught: "Boa tentativa. Vou desligar!", explode: "Chega! Não aguento mais esta ligação!", resultWin: "A vítima perdeu a cabeça!", resultQuit: "Ligação encerrada", resultCaught: "Você foi descoberto!", same: "📞 Ligar de novo", other: "🎯 Escolher outro alvo", home: "🏠 Início", base: "Recompensa base", consolation: "Prêmio de consolação", comboBonus: "Bônus de combo (máx.", perfect: "Ligação perfeita", fast: "Bônus de velocidade", tycoonBonus: "Contrato de magnata", victimLabel: "Alvo", finalRage: "Raiva final", finalSuspicion: "Suspeita final", lines: "Piadas / golpes certeiros", misses: "Erros / silêncios", newAchievements: "🏆 Novas conquistas", quoteWin: "Lendário. A vizinhança inteira ouviu.", quoteQuit: "Até os melhores brincalhões precisam de uma pausa.", quoteCaught: "Menos clichês, mais maluquice. Tente outra vez!", ringFx: "[TOCANDO]", clickFx: "[CLIQUE] — ligação conectada", busyFx: "[CLIQUE] — a vítima desligou", awkwardFx: "[SILÊNCIO CONSTRANGEDOR]", deadAir: "[SILÊNCIO]", slamFx: "[TELEFONE BATIDO]", rageFx: "[RUÍDOS DE RAIVA]", disconnect: "[BIP... BIP... BIP...]", purchase: "Comprar" },
+  ar: { language: "اللغة", start: "ابدأ مقلبًا", shop: "المتجر", achievements: "الإنجازات", calls: "مكالمات", wins: "انفجارات غضب", combo: "أفضل سلسلة", sound: "الصوت", speech: "الصوت المنطوق", howto: "طريقة اللعب", choose: "جهّز مقلبك", caller: "١ · اختر شخصيتك", callerHint: "(صوت المتصل)", victim: "٢ · اختر ضحية", weakness: "الأحمر = نقطة ضعف، الأزرق = مقاومة", dial: "اتصل الآن!", owned: "ملكك", unlocked: "مفتوح", max: "الحد الأقصى", level: "المستوى", bonus: "كل إنجاز يمنح ٥٠ قطعة", rage: "الغضب", suspicion: "الشك", you: "أنت", weak: "نقطة ضعف", resistant: "مقاوم", dialing: "رقم مخفي · جارٍ الاتصال...", ringing: "يرن الهاتف...", connected: "متصل", wait: "جارٍ الاتصال...", seconds: "ث", hangup: "إنهاء الاتصال", storePersonas: "🎭 الشخصيات", storeVictims: "🎯 الضحايا", storePacks: "📚 النكات", storeUpgrades: "⚙️ الترقيات", conversations: "نكات", greeting: "ألو؟! من المتصل؟!", low: "ماذا تريد؟ بسرعة!", mid: "هل تسخر مني؟!", high: "سأفقد أعصابي!", suspicious: "لحظة... هل هذه خدعة؟", timeout: "ألو؟ هل ما زلت هنا؟", caught: "محاولة جيدة. سأغلق الهاتف!", explode: "كفى! لقد سئمت هذه المكالمة!", resultWin: "لقد فقد أعصابه!", resultQuit: "انتهت المكالمة", resultCaught: "تم كشفك!", same: "📞 اتصل مجددًا", other: "🎯 اختر ضحية أخرى", home: "🏠 الرئيسية", base: "المكافأة الأساسية", consolation: "جائزة ترضية", comboBonus: "مكافأة السلسلة (الأفضل", perfect: "مكالمة مثالية", fast: "مكافأة السرعة", tycoonBonus: "عقد قطب الأعمال", victimLabel: "الضحية", finalRage: "الغضب النهائي", finalSuspicion: "الشك النهائي", lines: "نكات / ضربات موفقة", misses: "إخفاقات / لحظات صمت", newAchievements: "🏆 إنجازات جديدة", quoteWin: "أسطوري. سمع الحي كله المكالمة.", quoteQuit: "حتى أمهر أصحاب المقالب يحتاجون إلى استراحة.", quoteCaught: "أقل من الكليشيهات، مزيد من العبث. حاول مجددًا!", ringFx: "[رنين]", clickFx: "[نقرة] — تم الاتصال", busyFx: "[نقرة] — أغلقت الضحية الهاتف", awkwardFx: "[صمت محرج]", deadAir: "[صمت]", slamFx: "[إغلاق الهاتف]", rageFx: "[أصوات غضب]", disconnect: "[بيب... بيب... بيب...]", purchase: "شراء" },
+  ja: { language: "言語", start: "いたずらを始める", shop: "ショップ", achievements: "実績", calls: "通話", wins: "大激怒", combo: "最高コンボ", sound: "効果音", speech: "音声", howto: "遊び方", choose: "いたずらの準備", caller: "1 · 話し手を選択", callerHint: "（あなたの声）", victim: "2 · 相手を選択", weakness: "赤＝弱点、青＝耐性", dial: "今すぐ電話！", owned: "所持", unlocked: "解放済み", max: "最大", level: "レベル", bonus: "実績ごとに50コイン", rage: "怒り", suspicion: "疑い", you: "あなた", weak: "弱点", resistant: "耐性", dialing: "非通知 · 発信中...", ringing: "呼び出し中...", connected: "接続中", wait: "接続しています...", seconds: "秒", hangup: "終了", storePersonas: "🎭 話し手", storeVictims: "🎯 相手", storePacks: "📚 ジョーク", storeUpgrades: "⚙️ アップグレード", conversations: "ジョーク", greeting: "もしもし？！誰ですか？！", low: "何の用？早くして！", mid: "からかってるの？！", high: "もう我慢できない！", suspicious: "待って...これ、いたずら？", timeout: "もしもし？まだいる？", caught: "残念だったね。切るよ！", explode: "もういい！この電話にはうんざりだ！", resultWin: "相手が大激怒！", resultQuit: "通話終了", resultCaught: "ばれちゃった！", same: "📞 もう一度電話", other: "🎯 別の相手を選ぶ", home: "🏠 ホーム", base: "基本報酬", consolation: "参加賞", comboBonus: "コンボボーナス（最高", perfect: "完璧な通話", fast: "スピードボーナス", tycoonBonus: "大物契約", victimLabel: "相手", finalRage: "最終怒り度", finalSuspicion: "最終疑惑度", lines: "ジョーク / 決め台詞", misses: "失敗 / 沈黙", newAchievements: "🏆 新しい実績", quoteWin: "伝説級。近所中に聞こえたよ。", quoteQuit: "いたずらの達人にも休憩は必要。", quoteCaught: "お決まりのネタは減らして、もっと変なことを！", ringFx: "[リンリン]", clickFx: "[ピッ] — 通話がつながった", busyFx: "[ピッ] — 相手が電話を切った", awkwardFx: "[気まずい沈黙]", deadAir: "[無音]", slamFx: "[受話器を叩きつける]", rageFx: "[怒りの声]", disconnect: "[ツー... ツー... ツー...]", purchase: "購入" },
+  zh: { language: "语言", start: "开始恶作剧", shop: "商店", achievements: "成就", calls: "通电话", wins: "暴怒", combo: "最佳连击", sound: "音效", speech: "语音", howto: "玩法说明", choose: "准备恶作剧", caller: "1 · 选择你的角色", callerHint: "（你的声音）", victim: "2 · 选择目标", weakness: "红色 = 弱点，蓝色 = 抗性", dial: "立即拨号！", owned: "已拥有", unlocked: "已解锁", max: "已满级", level: "等级", bonus: "每项成就奖励 50 金币", rage: "怒气", suspicion: "怀疑", you: "你", weak: "弱点", resistant: "抗性", dialing: "隐藏号码 · 正在拨号...", ringing: "正在响铃...", connected: "已接通", wait: "正在连接...", seconds: "秒", hangup: "挂断", storePersonas: "🎭 角色", storeVictims: "🎯 目标", storePacks: "📚 笑话包", storeUpgrades: "⚙️ 升级", conversations: "条笑话", greeting: "喂？！你是谁？！", low: "你想干嘛？快说！", mid: "你在耍我吗？！", high: "我快忍不住了！", suspicious: "等等...这是恶作剧吗？", timeout: "喂？你还在吗？", caught: "想得美。我挂了！", explode: "够了！我受够这通电话了！", resultWin: "对方气炸了！", resultQuit: "通话结束", resultCaught: "你被识破了！", same: "📞 再拨一次", other: "🎯 选择其他目标", home: "🏠 首页", base: "基础奖励", consolation: "安慰奖", comboBonus: "连击奖励（最高", perfect: "完美通话", fast: "速度奖励", tycoonBonus: "大亨合约", victimLabel: "目标", finalRage: "最终怒气", finalSuspicion: "最终怀疑", lines: "笑话 / 精彩台词", misses: "失误 / 冷场", newAchievements: "🏆 新成就", quoteWin: "太传奇了。整条街都听见了。", quoteQuit: "再厉害的恶作剧高手也需要休息。", quoteCaught: "少点老梗，多点荒诞。再试一次！", ringFx: "[铃铃铃]", clickFx: "[咔哒] — 电话接通", busyFx: "[咔哒] — 对方挂断了", awkwardFx: "[尴尬的沉默]", deadAir: "[冷场]", slamFx: "[摔电话]", rageFx: "[愤怒声]", disconnect: "[嘟... 嘟... 嘟...]", purchase: "购买" },
+};
+const HELP = {
+  en: ["Choose a caller and a target.", "Pick one of three lines before the timer runs out (keys 1/2/3 work too).", "Match the target's weakness to build rage and combos.", "Weak lines and silence raise suspicion. Reach 100% and you're caught.", "Beware of cheesy traps disguised as good lines.", "Fill the rage meter to win coins.", "🎙️ Or just talk! Hold the mic button (or Space) and say anything. The target reacts to your words. 💡 has ready-made lines, ⌨️ lets you type."],
+  he: ["בחר דמות מתקשר וקורבן.", "בחר משפט אחד משלושה לפני שהזמן נגמר (גם המקשים 1/2/3 עובדים).", "התאם את נקודת התורפה של הקורבן כדי לבנות עצבים וקומבו.", "משפטים חלשים ושתיקה מעלים חשד. 100% חשד = נתפסת.", "היזהר מקלישאות שמתחפשות למשפטים טובים.", "מלא את מד העצבים כדי לנצח ולהרוויח מטבעות.", "🎙️ או פשוט תדבר! החזק את כפתור המיקרופון (או רווח) ותגיד מה שבא לך. הקורבן מגיב למילים שלך. 💡 = משפטים מוכנים, ⌨️ = הקלדה."],
+  es: ["Elige un personaje y una víctima.", "Escoge una de tres frases antes de que acabe el tiempo (también sirven las teclas 1/2/3).", "Aprovecha la debilidad de tu objetivo para aumentar su ira y crear combos.", "Las frases flojas y el silencio aumentan las sospechas. ¡Al 100 %, te descubren!", "Cuidado con las frases tópicas disfrazadas de buenas ideas.", "Llena la barra de ira para ganar monedas."],
+  fr: ["Choisissez un personnage et une cible.", "Choisissez une phrase parmi trois avant la fin du chrono (les touches 1/2/3 fonctionnent aussi).", "Visez le point faible de votre cible pour faire monter la colère et les combos.", "Les phrases faibles et le silence éveillent les soupçons. À 100 %, vous êtes démasqué !", "Méfiez-vous des clichés déguisés en bonnes répliques.", "Remplissez la jauge de colère pour gagner des pièces."],
+  de: ["Wähle eine Rolle und ein Ziel.", "Wähle vor Ablauf der Zeit einen von drei Sprüchen (Tasten 1/2/3 funktionieren auch).", "Triff die Schwäche deines Ziels, um Wut und Combos aufzubauen.", "Schwache Sprüche und Stille wecken Verdacht. Bei 100 % bist du enttarnt!", "Vorsicht vor lahmen Fallen, die sich als gute Sprüche tarnen.", "Fülle die Wutanzeige und gewinne Münzen."],
+  ru: ["Выбери персонажа и жертву.", "Выбери одну из трёх фраз до истечения времени (клавиши 1/2/3 тоже работают).", "Используй слабость жертвы, чтобы повышать гнев и собирать комбо.", "Слабые фразы и молчание повышают подозрение. При 100% тебя раскроют!", "Остерегайся банальных фраз, замаскированных под удачные.", "Заполни шкалу гнева и заработай монеты."],
+  pt: ["Escolha um personagem e um alvo.", "Escolha uma entre três frases antes de o tempo acabar (as teclas 1/2/3 também funcionam).", "Explore o ponto fraco do alvo para aumentar a raiva e criar combos.", "Frases fracas e silêncio aumentam a suspeita. Em 100%, você será descoberto!", "Cuidado com clichês disfarçados de boas frases.", "Encha a barra de raiva para ganhar moedas."],
+  ar: ["اختر شخصية وضحية.", "اختر عبارة من ثلاث قبل انتهاء الوقت (تعمل المفاتيح 1/2/3 أيضًا).", "استغل نقطة ضعف الهدف لزيادة غضبه وبناء سلسلة متتالية.", "العبارات الضعيفة والصمت يزيدان الشك. عند ١٠٠٪ سيتم كشفك!", "احذر العبارات المبتذلة المتخفية في شكل نكات جيدة.", "املأ مقياس الغضب واربح القطع."],
+  ja: ["話し手と相手を選ぼう。", "時間切れになる前に3つのセリフから選択（1/2/3キーも使えます）。", "相手の弱点を突いて怒りとコンボを増やそう。", "弱いセリフや沈黙は疑惑を高めます。100%で正体がばれる！", "うまいセリフに見せかけたベタな罠に注意。", "怒りゲージを満タンにしてコインを獲得。"],
+  zh: ["选择一个角色和一个目标。", "倒计时结束前从三句话中选一句（也可以按 1/2/3）。", "针对目标的弱点，提高怒气并连击。", "糟糕的台词和沉默会增加怀疑。达到 100% 就会被识破！", "小心伪装成好台词的老套陷阱。", "填满怒气条即可赢取金币。"],
+};
+const TOGGLE_STATE = {
+  en: ["On", "Off"], he: ["פועל", "כבוי"], es: ["Activado", "Desactivado"], fr: ["Activé", "Désactivé"],
+  de: ["Ein", "Aus"], ru: ["Вкл.", "Выкл."], pt: ["Ligado", "Desligado"], ar: ["مفعّل", "متوقف"],
+  ja: ["オン", "オフ"], zh: ["开启", "关闭"],
+};
+const TAGLINE = {
+  en: "The phone prank simulator. Dial. Confuse. Escape. 📞💢",
+  he: "סימולטור המתיחות הטלפוניות. תחייג. תבלבל. תברח. 📞💢",
+  es: "El simulador de bromas telefónicas. Llama. Confunde. Escapa. 📞💢",
+  fr: "Le simulateur de canulars téléphoniques. Appelez. Déroutez. Fuyez. 📞💢",
+  de: "Der Telefonstreich-Simulator. Wählen. Verwirren. Entkommen. 📞💢",
+  ru: "Симулятор телефонных розыгрышей. Звони. Путай. Сбегай. 📞💢",
+  pt: "O simulador de pegadinhas por telefone. Ligue. Confunda. Fuja. 📞💢",
+  ar: "محاكي المقالب الهاتفية. اتصل. أربكهم. اهرب. 📞💢",
+  ja: "電話いたずらシミュレーター。電話して、混乱させて、逃げよう。📞💢",
+  zh: "电话恶作剧模拟器。拨号、捣乱、快逃。📞💢",
+};
+const COMBO_TAG = { en: "COMBO", he: "קומבו", es: "COMBO", fr: "COMBO", de: "KOMBO", ru: "КОМБО", pt: "COMBO", ar: "سلسلة", ja: "コンボ", zh: "连击" };
+const locale = () => LANGUAGES.some(([code]) => code === S.language) ? S.language : "en";
+const tr = key => UI[locale()]?.[key] || UI.en[key] || key;
+const toggleState = enabled => TOGGLE_STATE[locale()][enabled ? 0 : 1];
+const statCount = (key, count) => {
+  if (locale() === "en") return `${count} ${key === "calls" ? (count === 1 ? "call" : "calls") : (count === 1 ? "meltdown" : "meltdowns")}`;
+  if (locale() === "he") return `${count} ${key === "calls" ? (count === 1 ? "שיחה" : "שיחות") : (count === 1 ? "פיצוץ" : "פיצוצים")}`;
+  return `${count} ${tr(key)}`;
+};
+const setLanguage = code => {
+  S.language = LANGUAGES.some(([id]) => id === code) ? code : "en";
+  const rtl = ["he", "ar"].includes(S.language);
+  document.documentElement.lang = S.language;
+  document.documentElement.dir = rtl ? "rtl" : "ltr";
+  $("#language").value = S.language;
+  $("#languageLabel").textContent = tr("language");
+  $("#language").setAttribute("aria-label", tr("language"));
+  $("#language").disabled = currentView === "call" || currentView === "result";
+};
+const LOCAL_WORDS = {
+  en: { cats: ["pets", "cars", "weird questions", "customer complaints", "technology", "food", "noise"], p: ["Grumpy Grandpa Sam", "Nir the Oddball", "The Tough Boss", "Telemarketing Robot", "Glorp the Alien", "Raj from Mumbai"], v: ["Avi's Pizza Shop", "Aunt Tzipi", "Moti the Neighbor", "Uzi from the Kiosk", "Shimon the Courier", "Ronit from Support", "Moti the Guard", "Gal the Trainer", "Orna from the Clinic", "Sara the Principal", "Dr. Stern"], nouns: ["a suspicious cat", "a very confused car", "a philosophical potato", "a complaint about a sandwich", "a haunted router", "a pizza with feelings", "a trumpet in the elevator"], tics: ["Well, back in my day!", "Buddy... buddy.", "That's not acceptable!", "Beep boop.", "Greetings, earthling.", "Yes yes, my friend!"] },
+  he: { cats: ["חיות", "רכב", "שאלות הזויות", "תלונות", "טכנולוגיה", "אוכל", "רעש"], p: ["סבא שמואל הזועם", "ניר המוזר", "הבוס הקשוח", "רובוט טלמרקטינג", "גלורפ החייזר", "ראג׳ מבומביי"], v: ["אבי מהפיצרייה", "דודה ציפי", "מוטי השכן", "עוזי מהקיוסק", "שמעון השליח", "רונית משירות לקוחות", "מוטי השומר", "גל המאמן", "אורנה מקופת חולים", "שרה המנהלת", "ד״ר שטרן"], nouns: ["חתול חשוד", "מכונית מבולבלת", "תפוח אדמה פילוסופי", "תלונה על כריך", "ראוטר רדוף", "פיצה עם רגשות", "חצוצרה במעלית"], tics: ["בזמני זה לא קרה!", "אחי... אחי.", "זה לא מקובל עליי!", "ביפ-בופ.", "שלום, אנוש יקר.", "Yes yes, my friend!"] },
+  es: { cats: ["mascotas", "coches", "preguntas absurdas", "quejas", "tecnología", "comida", "ruidos"], p: ["Abuelo Samuel gruñón", "Nir el rarito", "El jefe estricto", "Robot teleoperador", "Glorp el alienígena", "Raj de Bombay"], v: ["Pizzería de Avi", "Tía Tzipi", "Moti el vecino", "Uzi del quiosco", "Shimon el repartidor", "Ronit de atención al cliente", "Moti el guardia", "Gal el entrenador", "Orna de la clínica", "Sara la directora", "Dr. Stern"], nouns: ["un gato sospechoso", "un coche confundido", "una patata filosófica", "una queja sobre un bocadillo", "un router encantado", "una pizza con sentimientos", "una trompeta en el ascensor"], tics: ["¡En mis tiempos!", "Colega... colega.", "¡Eso no es aceptable!", "Bip, bop.", "Saludos, terrícola.", "Yes yes, my friend!"] },
+  fr: { cats: ["animaux", "voitures", "questions absurdes", "réclamations", "technologie", "nourriture", "bruits"], p: ["Papy Samuel grognon", "Nir le bizarre", "Le patron sévère", "Robot télévendeur", "Glorp l'extraterrestre", "Raj de Bombay"], v: ["La pizzeria d'Avi", "Tante Tzipi", "Moti le voisin", "Uzi du kiosque", "Shimon le livreur", "Ronit du support", "Moti le gardien", "Gal le coach", "Orna de la clinique", "Sara la directrice", "Dr Stern"], nouns: ["un chat suspect", "une voiture perdue", "une pomme de terre philosophe", "une réclamation sur un sandwich", "un routeur hanté", "une pizza émotive", "une trompette dans l'ascenseur"], tics: ["De mon temps !", "Mon pote... mon pote.", "C'est inacceptable !", "Bip boup.", "Salutations, terrien.", "Yes yes, my friend!"] },
+  de: { cats: ["Haustiere", "Autos", "verrückte Fragen", "Beschwerden", "Technik", "Essen", "Lärm"], p: ["Opa Samuel der Griesgram", "Nir der Sonderling", "Der harte Chef", "Telemarketing-Roboter", "Glorp der Alien", "Raj aus Mumbai"], v: ["Avis Pizzeria", "Tante Tzipi", "Moti der Nachbar", "Uzi vom Kiosk", "Shimon der Kurier", "Ronit vom Kundendienst", "Moti der Wachmann", "Gal der Trainer", "Orna von der Krankenkasse", "Sara die Direktorin", "Dr. Stern"], nouns: ["eine verdächtige Katze", "ein verwirrtes Auto", "eine philosophische Kartoffel", "eine Beschwerde über ein Sandwich", "ein verfluchter Router", "eine Pizza mit Gefühlen", "eine Trompete im Aufzug"], tics: ["Zu meiner Zeit!", "Kumpel... Kumpel.", "Das ist nicht akzeptabel!", "Piep-bop.", "Grüße, Erdling.", "Yes yes, my friend!"] },
+  ru: { cats: ["питомцы", "машины", "странные вопросы", "жалобы", "техника", "еда", "шум"], p: ["Сердитый дедушка Сэм", "Нир-чудак", "Строгий босс", "Робот-телемаркетолог", "Глорп-инопланетянин", "Радж из Мумбаи"], v: ["Пиццерия Ави", "Тётя Ципи", "Сосед Моти", "Узи из ларька", "Курьер Шимон", "Ронит из поддержки", "Охранник Моти", "Тренер Гал", "Орна из поликлиники", "Директор Сара", "Доктор Штерн"], nouns: ["подозрительный кот", "растерянная машина", "философская картошка", "жалоба на бутерброд", "заколдованный роутер", "пицца с чувствами", "труба в лифте"], tics: ["А вот в наше время!", "Дружище... дружище.", "Это неприемлемо!", "Бип-буп.", "Приветствую, землянин.", "Yes yes, my friend!"] },
+  pt: { cats: ["animais", "carros", "perguntas absurdas", "reclamações", "tecnologia", "comida", "barulhos"], p: ["Vovô Samuel rabugento", "Nir, o esquisito", "O chefe durão", "Robô de telemarketing", "Glorp, o alienígena", "Raj de Mumbai"], v: ["Pizzaria do Avi", "Tia Tzipi", "Moti, o vizinho", "Uzi do quiosque", "Shimon, o entregador", "Ronit do suporte", "Moti, o segurança", "Gal, o treinador", "Orna da clínica", "Sara, a diretora", "Dr. Stern"], nouns: ["um gato suspeito", "um carro confuso", "uma batata filosófica", "uma reclamação sobre um sanduíche", "um roteador assombrado", "uma pizza sentimental", "uma trombeta no elevador"], tics: ["No meu tempo!", "Cara... cara.", "Isso é inaceitável!", "Bip-bop.", "Saudações, terráqueo.", "Yes yes, my friend!"] },
+  ar: { cats: ["حيوانات أليفة", "سيارات", "أسئلة غريبة", "شكاوى", "تقنية", "طعام", "ضوضاء"], p: ["الجد صامويل الغاضب", "نير الغريب", "المدير الصارم", "روبوت التسويق الهاتفي", "غلورب الفضائي", "راج من مومباي"], v: ["مطعم بيتزا آفي", "العمة تسيبي", "موتي الجار", "عوزي من الكشك", "شمعون عامل التوصيل", "رونيت من الدعم", "موتي الحارس", "غال المدرب", "أورنا من العيادة", "سارة المديرة", "د. شتيرن"], nouns: ["قطة مريبة", "سيارة حائرة", "حبة بطاطا فيلسوفة", "شكوى عن شطيرة", "جهاز توجيه مسكون", "بيتزا لها مشاعر", "بوق في المصعد"], tics: ["في أيام زمان!", "يا صاح... يا صاح.", "هذا غير مقبول!", "بيب بوب.", "تحياتي أيها الأرضي.", "Yes yes, my friend!"] },
+  ja: { cats: ["ペット", "車", "変な質問", "苦情", "テクノロジー", "食べ物", "騒音"], p: ["怒りんぼサミュエルおじいちゃん", "変わり者のニル", "厳しい上司", "テレマーケティングロボット", "宇宙人グロープ", "ムンバイのラージ"], v: ["アヴィのピザ屋", "ツィピおばさん", "隣人モティ", "売店のウジ", "配達員シモン", "サポート係ロニット", "警備員モティ", "トレーナーのガル", "診療所のオルナ", "校長のサラ", "スターン博士"], nouns: ["怪しい猫", "困った車", "哲学するジャガイモ", "サンドイッチへの苦情", "幽霊ルーター", "感情のあるピザ", "エレベーターのトランペット"], tics: ["昔はよかった！", "なあ...なあ。", "それは許せない！", "ピポパ。", "こんにちは、地球人。", "Yes yes, my friend!"] },
+  zh: { cats: ["宠物", "汽车", "奇怪问题", "投诉", "科技", "食物", "噪音"], p: ["暴躁的塞缪尔爷爷", "怪人尼尔", "强硬老板", "电话营销机器人", "外星人格洛普", "孟买的拉吉"], v: ["阿维披萨店", "齐皮阿姨", "邻居莫蒂", "小卖部的乌兹", "快递员西蒙", "客服罗妮特", "保安莫蒂", "教练加尔", "诊所的奥尔娜", "萨拉校长", "斯特恩博士"], nouns: ["一只可疑的猫", "一辆迷糊的汽车", "一颗哲学土豆", "对三明治的投诉", "闹鬼的路由器", "有感情的披萨", "电梯里的喇叭"], tics: ["想当年啊！", "哥们...哥们。", "这绝对不能接受！", "哔啵。", "向你问好，地球人。", "Yes yes, my friend!"] },
+};
+const personName = key => LOCAL_WORDS[locale()].p[Object.keys(PERSONAS).indexOf(key)] || PERSONAS[key].n;
+const victimName = key => LOCAL_WORDS[locale()].v[Object.keys(VICTIMS).indexOf(key)] || VICTIMS[key].n;
+const categoryName = key => LOCAL_WORDS[locale()].cats[REAL_CATS.indexOf(key)] || CATS[key].n;
+function localizedJoke(line) {
+  if (locale() === "he") return line[2];
+  const words = LOCAL_WORDS[locale()];
+  const thing = words.nouns[REAL_CATS.indexOf(line[0])];
+  const templates = locale() === "ja"
+    ? [`${thing}の話を聞いて。解決方法がわかる？`, `${thing}があなたを探してる。心当たりはある？`]
+    : locale() === "zh"
+      ? [`我有个关于${thing}的问题。你知道怎么解决吗？`, `${thing}正在找你。你知道为什么吗？`]
+      : locale() === "ar"
+        ? [`لدي مشكلة مع ${thing}. هل تعرف الحل؟`, `${thing} يبحث عنك. هل تعرف السبب؟`]
+        : locale() === "ru"
+          ? [`У меня проблема: ${thing}. Знаешь, как её решить?`, `${thing} тебя ищет. Знаешь почему?`]
+          : locale() === "de"
+            ? [`Ich habe ein Problem mit ${thing}. Weißt du die Lösung?`, `${thing} sucht dich. Weißt du, warum?`]
+            : locale() === "fr"
+              ? [`J'ai un problème avec ${thing}. Tu sais comment le régler ?`, `${thing} te cherche. Tu sais pourquoi ?`]
+              : locale() === "pt"
+                ? [`Tenho um problema com ${thing}. Sabe como resolver?`, `${thing} está procurando você. Sabe por quê?`]
+                : locale() === "es"
+                  ? [`Tengo un problema con ${thing}. ¿Sabes cómo resolverlo?`, `${thing} te está buscando. ¿Sabes por qué?`]
+                  : [`I have a problem with ${thing}. Any idea how to fix it?`, `${thing} is looking for you. Any idea why?`];
+  return templates[line[1] % templates.length];
+}
+
 // ---------- Content: categories ----------
 const CATS = {
   pets:    { e: "🐾", n: "חיות" },
@@ -264,25 +458,31 @@ const REAL_CATS = Object.keys(CATS);
 // ---------- Content: caller personas ----------
 const PERSONAS = {
   grandpa: { e: "👴", n: "סבא שמואל הזועם", d: "צועק כאילו כולם חירשים. מבטא של פעם.", cost: 0,
-    mult: { weird: 1.3, tech: 1.25 }, sus: 1, voice: { pitch: .5, rate: .85 },
+    mult: { weird: 1.3, tech: 1.25 }, sus: 1, voice: { pitch: .5, rate: .85, seed: 0, blip: 180, robot: .5 },
     tics: [" ...בזמני לא היה דבר כזה!", " שמע לי, ילד!", " ...איפה המשקפיים שלי?!", " מה? דבר בקול!"] },
   nir: { e: "🤪", n: "ניר המוזר", d: "מדבר לאט, לועס משהו, חושב שהוא פילוסוף.", cost: 0,
-    mult: { pets: 1.3, food: 1.25 }, sus: 1, voice: { pitch: 1.6, rate: 1.15 },
+    mult: { pets: 1.3, food: 1.25 }, sus: 1, voice: { pitch: 1.6, rate: .8, seed: 1, blip: 520, robot: .5 },
     tics: [" אחי... אחי.", " ...וואלה, חשבתי על זה במקלחת.", " *לועס משהו*", " זה עמוק, אה?"] },
   boss: { e: "😤", n: "הבוס הקשוח", d: "מדבר רק בפקודות. אף פעם לא אומר תודה.", cost: 300,
-    mult: { service: 1.4, car: 1.25 }, sus: 1, voice: { pitch: .8, rate: 1.2 },
+    mult: { service: 1.4, car: 1.25 }, sus: 1, voice: { pitch: .6, rate: 1.35, seed: 2, blip: 240, robot: .6 },
     tics: [" זה לא מקובל עליי!", " יש לך עד סוף היום!", " אני רוצה את זה על השולחן שלי!", " תרשום!"] },
   robot: { e: "🤖", n: "רובוט טלמרקטינג", d: "קול מתכתי. קשה לחשוד במכונה. (חשד -25%)", cost: 650,
-    mult: { tech: 1.5, service: 1.2 }, sus: .75, voice: { pitch: .1, rate: .9 },
+    mult: { tech: 1.5, service: 1.2 }, sus: .75, voice: { pitch: .1, rate: .9, seed: 3, blip: 330, robot: 1.6 },
     tics: [" ביפ-בופ.", " [שגיאה 404: נימוס]", " הקש 1 לעצבים.", " *רעשי מודם*"] },
   alien: { e: "👽", n: "גלורפ החייזר", d: "לא מבין כלום מכדור הארץ. הכל עובד עליו טוב יותר. (×1.25 לכל)", cost: 1400,
-    mult: {}, base: 1.25, sus: .9, voice: { pitch: 2, rate: 1.4 },
+    mult: {}, base: 1.25, sus: .9, voice: { pitch: 2, rate: 1.5, seed: 4, blip: 900, robot: 1.2 },
     tics: [" ...בכוכב שלי זה מנומס.", " גלורפ.", " *צלילי חללית*", " אנוש יקר."] },
+  raj: { e: "🕺", n: "ראג׳ מבומביי", d: "תמיד שמח, קורא לכולם ׳מיי פרנד׳ ומגיע עם מוזיקת בוליווד. מדבר במבטא הודי אמיתי.", cost: 900,
+    mult: { food: 1.3, weird: 1.3, noise: 1.2 }, sus: .9,
+    // Hebrew parts in the Hebrew voice, English catchphrases in an Indian-English voice (see speak)
+    voice: { pitch: 1.3, rate: 1.15, seed: 5, blip: 640, robot: .4, alt: "en-IN", altPitch: 1.1, altRate: 1.05 },
+    ticRate: .7, altTics: [" Yes yes, my friend!", " Very very good!", " No problem, no problem!", " Namaste, my friend!", " Oh my God, so exciting!"],
+    tics: [" Yes yes, my friend!"] },
 };
 
 // ---------- Content: victims ----------
 const VICTIMS = {
-  avi: { e: "🍕", n: "אבי מהפיצרייה", tag: "בעל עסק עצבני", cost: 0, stars: 1, reward: 100, timer: 7, tough: 1, para: 1,
+  avi: { e: "🍕", n: "אבי מהפיצרייה", tag: "בעל עסק עצבני", cost: 0, stars: 1, reward: 100, timer: 7, tough: 1, para: 1, voice: { pitch: .7, rate: 1.3, seed: 1, blip: 260, robot: .6 }, trig: "פיצ|תוספ|משלוח|גבינ|תנור|זית|בצק|מגש|pizza|topping|cheese|deliver|oven|olive",
     weak: { food: 1.6, service: 1.4 }, res: { weird: .6 },
     greet: ["פיצה אבי, מה אתה רוצה?! יש לי תור של ארבעים איש!", "כן?! פיצה אבי! דבר מהר, התנור בוער!"],
     low: ["מה?! אתה רוצה להזמין או לא?", "אחי, אין לי זמן לזה, דבר מהר!", "...מה אמרת? יש פה רעש של תנור.", "זה הזמנה או הרצאה?"],
@@ -292,7 +492,7 @@ const VICTIMS = {
     timeout: ["הלו?! אתה שם?! אני סוגר!", "שקט? אתה מבזבז לי את המשמרת!"],
     explode: ["[RAGE NOISES] אתה מושעה לכל החיים מכל הפיצריות בארץ!!! *טריקה*", "אאאאא!!! אני סוגר את המקום והולך לגדל זיתים!!! *טריקה*"],
     caught: ["חה. ידעתי. תמסור ד״ש לאמא שלך, ילד. *מנתק בנחת*"] },
-  tzipi: { e: "👵", n: "דודה ציפי", tag: "לא מבינה טכנולוגיה", cost: 0, stars: 1, reward: 100, timer: 8, tough: 1.1, para: .7,
+  tzipi: { e: "👵", n: "דודה ציפי", tag: "לא מבינה טכנולוגיה", cost: 0, stars: 1, reward: 100, timer: 8, tough: 1.1, para: .7, voice: { pitch: 1.6, rate: .8, seed: 2, blip: 700, robot: .5 }, trig: "מחשב|טאבלט|בנק|נכד|פייסבוק|סיסמ|וואטסאפ|כפתור|טלוויזי|computer|tablet|bank|grandson|password|facebook|button",
     weak: { tech: 1.7, pets: 1.3 }, res: { car: .6 },
     greet: ["הלו? הלו?? מי זה? זה מהבנק? אני לא נותנת את הקוד!", "כן, חמוד? מי זה? הטלפון הזה עושה לי רעשים."],
     low: ["מה? חמוד, דבר לאט, אני לא שומעת טוב.", "רגע, אני צריכה להרכיב משקפיים בשביל לשמוע.", "זה הנכד שלי? אבי׳לה, זה אתה?"],
@@ -302,7 +502,7 @@ const VICTIMS = {
     timeout: ["הלו? נעלמת? זה הקליטה הזאת...", "חמוד? אתה שם? אני שומעת רק רשרושים."],
     explode: ["[צרחה תת-קולית] אני זורקת את הטלפון הזה למרק!!! *פלאש*", "זהו!!! אני חוזרת לטלפון עם חוגה!!! *טריקה עם חוגה*"],
     caught: ["אוי, איזה מצחיק אתה. רוצה עוגיות? לא? אז ביי. *מנתקת*"] },
-  moti: { e: "🧔", n: "מוטי השכן", tag: "שכן תמהוני ופרנואיד", cost: 250, stars: 2, reward: 170, timer: 7, tough: .9, para: 1,
+  moti: { e: "🧔", n: "מוטי השכן", tag: "שכן תמהוני ופרנואיד", cost: 250, stars: 2, reward: 170, timer: 7, tough: .9, para: 1, voice: { pitch: .5, rate: 1.1, seed: 3, blip: 150, robot: .7 }, trig: "שכנ|רעש|מצלמ|ועד|קיר|מדרגות|עגבני|ממשלה|חייזר|neighbo|noise|camera|wall|stairs|government|alien",
     weak: { noise: 1.7, weird: 1.3 }, res: { tech: .6 },
     greet: ["מי זה לעזאזל?! עכשיו שלוש בלילה! אני באמצע לגדל עגבניות!", "איך השגת את המספר הזה?! הוא רשום על שם החתול שלי!"],
     low: ["מה אתה רוצה ממני? אני עסוק עם הקקטוסים.", "אני מזהיר אותך, יש לי שבע מצלמות בחדר מדרגות.", "דבר מהר, הכספת שלי מתחממת."],
@@ -312,7 +512,27 @@ const VICTIMS = {
     timeout: ["...אתה עדיין שם? אני שומע אותך נושם. תפסיק לנשום!", "שקט? שקט זה הכי חשוד."],
     explode: ["[RAGE NOISES] אני עובר דירה!!! לירח!!! *טריקה + נביחות מרחוק*", "אאאאאאא!!! העגבניות נבלו בגללך!!! *טריקה*"],
     caught: ["חה! ידעתי. המצלמה בחדר מדרגות ראתה אותך מחייג. *ניתוק*"] },
-  ronit: { e: "🎧", n: "רונית משירות לקוחות", tag: "סבלנית בצורה מפחידה", cost: 550, stars: 3, reward: 280, timer: 6, tough: .72, para: 1.1,
+  uzi: { e: "🌭", n: "עוזי מהקיוסק", tag: "מוכר בקיוסק של בית הספר", cost: 300, stars: 1, reward: 140, timer: 7, tough: 1, para: .9, voice: { pitch: .8, rate: 1.35, seed: 9, blip: 300, robot: .6 }, trig: "טרופית|טוסט|נקניקי|קיוסק|במבה|ביסלי|מחברת|toast|kiosk|snack|hot dog",
+    weak: { food: 1.6, noise: 1.3 }, res: { tech: .6 },
+    greet: ["קיוסק, עוזי. יש תור של 50 ילדים על הטוסט, מה אתה רוצה?!", "כן?! אם זה שוב על טרופית ענבים, נגמר!"],
+    low: ["אחי, טוסט או לא טוסט? תחליט.", "לרשום במחברת? אין מחברת. נגמרה המחברת ב-2019.", "שנייה, הטוסטר עושה רעשים.", "יש במבה, יש ביסלי, אין סבלנות."],
+    mid: ["אתה עוצר לי את התור! הילדים מסתכלים עליי!", "מי נתן לך את המספר של הקיוסק?!", "הטוסט נשרף בגללך! הטוסט! נשרף!"],
+    high: ["אני סוגר את הקיוסק!!! כל ההפסקה בלי טוסטים!!!", "*זורק נקניקייה* קח! קח נקניקייה ולך לכיתה!!!", "אני מתקשר לשרה!!! לא, למוטי!!! לשניהם!!!"],
+    sus: ["רגע... זה אתה מהפינת עישון? אני מכיר את הצחוק הזה.", "שמע, אני מוכר פה 20 שנה. ראיתי כל מתיחה.", "אתה מתקשר מהטלפון הציבורי בחצר? אני רואה אותך מהחלון."],
+    timeout: ["הלו?! יש פה תור!", "שקט? אז הבא בתור!"],
+    explode: ["[RAGE NOISES] נגמרו הטרופיות!!! לכולם!!! לתמיד!!! *טריקה*", "אאאאא!!! אני פותח קיוסק על הירח!!! *טריקה*"],
+    caught: ["חה. תבוא לקיוסק, יש לי בשבילך טוסט שרוף. *ניתוק*"] },
+  shimon: { e: "🛵", n: "שמעון השליח", tag: "תמיד ׳כבר למטה׳", cost: 400, stars: 2, reward: 200, timer: 7, tough: .85, para: .9, voice: { pitch: .9, rate: 1.55, seed: 7, blip: 420, robot: .7 }, trig: "חבילה|לוקר|שליח|משלוח|חניה|חנייה|ויז|דואר|קומה|package|parcel|courier|locker|parking|floor",
+    weak: { service: 1.6, car: 1.4 }, res: { pets: .6 },
+    greet: ["כן אחי, שמעון שליחויות, אני למטה. תרד.", "הלו? אני ליד הבניין, אין חניה. אתה יורד או שאני משאיר אצל השכן?"],
+    low: ["אחי, יש לי עוד 140 משלוחים היום, תהיה קצר.", "שנייה, הוויז אומר לי לפנות לתוך הים.", "השארתי לך פתק ׳לא היית בבית׳. היית? לא משנה.", "איזה קומה? אין מעלית? אז זה קומה ראשונה."],
+    mid: ["אחי, אני חונה באדום-לבן בשבילך, תבין את זה!", "החבילה שלך בלוקר. איזה לוקר? זה כבר בינך לבין אלוהים.", "*צופר* זה לא אני, זה הלחץ דם שלי!", "חתמתי במקומך. יצאה לך חתימה יפה."],
+    high: ["זרקתי את החבילה מעל הגדר!!! תתפוס אותה בעצמך!!!", "לקורקינט נגמרה הסוללה! גם לי!!!", "אני משאיר את החבילה אצל השכן! איזה שכן? כל השכונה!!!", "אמרו לך 45 יום! אני מביא את זה ב-46 מתוך עיקרון!!!"],
+    sus: ["רגע... זה אתה שהזמנת 30 חבילות של גרב אחת?", "אחי, אני מכיר את הקול הזה. אתה תמיד אומר ׳תשאיר ליד הדלת׳.", "מתיחה? אחי, שש שנים ותק, ראיתי הכל."],
+    timeout: ["הלו? אני מחכה למטה כבר 40 שניות, זה שיא עולמי!", "אחי? אני מסמן לך ׳לא נמסר׳ אם אתה לא עונה."],
+    explode: ["[RAGE NOISES] אני מתפטר!!! החבילה שלך נוסעת איתי לאילת!!! *טריקה*", "אאאאא!!! אני עובר לחלק חומוס! לפחות שם אוהבים אותי!!! *טריקה*"],
+    caught: ["חה. מסמן לך ׳הלקוח לא היה בבית׳. ביי אחי. *ניתוק*"] },
+  ronit: { e: "🎧", n: "רונית משירות לקוחות", tag: "סבלנית בצורה מפחידה", cost: 550, stars: 3, reward: 280, timer: 6, tough: .72, para: 1.1, voice: { pitch: 1.3, rate: 1.05, seed: 4, blip: 600, robot: .8 }, trig: "מנוי|ראוטר|אינטרנט|נציג|מנהל|המתנה|חשבונית|לבטל|subscription|router|internet|agent|manager|hold|bill|cancel",
     weak: { service: 1.5, weird: 1.4 }, res: { tech: .5 },
     greet: ["שלום, הגעת לשירות הלקוחות של ׳נטפון׳, שמי רונית, איך אוכל לעזור לך היום? 😊"],
     low: ["בהחלט, אני מבינה. רק רגע, אני בודקת במערכת.", "אני מצטערת על אי הנוחות. תוכל לחזור על הבקשה?", "השיחה מוקלטת לשיפור השירות. כן?"],
@@ -322,7 +542,17 @@ const VICTIMS = {
     timeout: ["אדוני? אתה איתי? אחרי 10 שניות השיחה תנותק.", "אני ממתינה בסבלנות. 😊 סבלנות. 😊"],
     explode: ["[RAGE NOISES] אני מתפטרת!!! תשאיר הודעה אחרי הצרחה!!! אאאאא *ביפ*", "זהו!!! ׳נטפון׳ מבוטלת!!! כל המדינה מנותקת!!! *טריקה*"],
     caught: ["תודה שפנית לשירות הלקוחות. נשמח אם תדרג את המתיחה שלך: 2 מתוך 10. 😊 *ניתוק*"] },
-  gal: { e: "💪", n: "גל המאמן", tag: "מאמן כושר צעקן", cost: 900, stars: 3, reward: 360, timer: 6, tough: .75, para: 1,
+  shomer: { e: "👮", n: "מוטי השומר", tag: "שומר בית הספר. רואה הכל.", cost: 700, stars: 3, reward: 320, timer: 6, tough: .78, para: 1.2, voice: { pitch: .45, rate: .95, seed: 10, blip: 170, robot: .7 }, trig: "שער|מפתח|מצית|פינת עישון|תלמיד|הפסקה|צלצול|מצלמ|gate|key|lighter|student|bell|camera",
+    weak: { noise: 1.5, service: 1.4 }, res: { food: .6 },
+    greet: ["מוטי, שער ראשי. מי מדבר? ואם זה עוד פעם מהפינת עישון...", "כן, שמירה. תגיד מה אתה רוצה מהר, יש לי סיור."],
+    low: ["אני רושם. שם ושם משפחה?", "השער סגור עד הצלצול. אין יוצא ואין בא.", "דבר לאט, הקליטה פה לא משהו."],
+    mid: ["איבדתי את המפתחות בגללכם! עוד פעם!", "אתם חושבים שזה מצחיק?! אני רושם את כולכם אצל שרה!", "אני רואה את הפינת עישון במצלמה. אני רואה הכל!"],
+    high: ["אני נועל את השער!!! אף אחד לא יוצא הביתה!!!", "*משרוקית* *משרוקית* *משרוקית*!!!", "בית ספר זה לא מועדון!!! זה! לא! מועדון!!!"],
+    sus: ["אני מזהה את הקול הזה. כיתה י׳ 3, נכון?", "מתיחה? 30 שנה אני שומר. אתה לא הראשון.", "אני רואה אותך ליד הטלפון הציבורי. נופף לי."],
+    timeout: ["הלו? אני שומע אותך נושם. אני בא.", "שקט? שקט זה חשוד."],
+    explode: ["[RAGE NOISES] אני מתפטר!!! השער פתוח לכולם!!! *טריקה*", "אאאאא!!! המפתחות!!! זרקתי אותם לפח!!! *טריקה*"],
+    caught: ["תפסתי אותך. מחר בשמונה אצל שרה. *ניתוק*"] },
+  gal: { e: "💪", n: "גל המאמן", tag: "מאמן כושר צעקן", cost: 900, stars: 3, reward: 360, timer: 6, tough: .75, para: 1, voice: { pitch: .3, rate: 1.45, seed: 5, blip: 200, robot: .7 }, trig: "שריר|חלבון|אימון|כושר|ריצה|משקול|דיאטה|סקוואט|muscle|protein|workout|gym|run|weight|diet|squat",
     weak: { food: 1.5, car: 1.4 }, res: { weird: .6 },
     greet: ["יאללה, מי זה?! אני באמצע סט של 400 שכיבות סמיכה!"],
     low: ["דבר מהר, הדופק שלי יורד!", "אחי, יש לך עשר שניות. תשע. שמונה.", "אתה אוכל חלבון? לא? אז למה אתה מדבר איתי?"],
@@ -332,7 +562,27 @@ const VICTIMS = {
     timeout: ["הלו?! מנוחה בין סטים זה לא בשבילך!", "שקט? גם הבטן שלך שקטה? כי אין שם קוביות!"],
     explode: ["[RAGE NOISES] אני מוחץ את הטלפון בכף יד אחת!!! *קראנץ׳*", "יאאאאאאאא!!! *זורק קטלבל דרך החלון* *טריקה*"],
     caught: ["מתיחה? אחי, המתיחה היחידה פה זה לפני אימון. ביי. *ניתוק*"] },
-  stern: { e: "🧠", n: "ד״ר שטרן", tag: "פסיכולוג רגוע (בוס סופי)", cost: 1600, stars: 5, reward: 650, timer: 5, tough: .6, para: 1.4,
+  orna: { e: "🏥", n: "אורנה מקופת חולים", tag: "אין תורים. אף פעם.", cost: 1100, stars: 4, reward: 480, timer: 6, tough: .68, para: 1.2, voice: { pitch: 1.1, rate: .7, seed: 8, blip: 480, robot: .9 }, trig: "תור|רופא|הפניה|טופס|פקס|כאב|מרשם|תעודת זהות|appointment|doctor|referral|form|fax|pain|prescription",
+    weak: { service: 1.6, tech: 1.4 }, res: { food: .5 },
+    greet: ["קופת חולים, אורנה. תעודת זהות כולל ספרת ביקורת.", "שלום, הגעת למוקד הזימון. זמן ההמתנה המשוער שלך: שלושה חודשים. במה אפשר לעזור?"],
+    low: ["תור לרופא עור? יש לי אחד בפברואר. של 2029.", "צריך הפניה. להפניה צריך תור. לתור צריך הפניה.", "המערכת איטית היום. היא איטית מאז 1998.", "שלחת בפקס? לא? אז זה לא קרה."],
+    mid: ["אדוני, זו מחלקה אחרת. גם שם לא יעזרו לך, אבל זו מחלקה אחרת.", "אני מעבירה אותך לנציג. *ויוואלדי, בפעם ה-900*", "יש לך טופס 17? מה זאת אומרת ׳מה זה טופס 17׳?!", "*קפה נשפך על המקלדת* זה בגללך, ואני רושמת את זה בתיק שלך."],
+    high: ["אני נותנת לך תור!!! מחר!!! 7 בבוקר!!! תראה מה עשית לי!!!", "המערכת קרסה!!! כל הארץ בלי תורים בגללך!!!", "אני יוצאת להפסקת קפה של שלושה שבועות!!!", "די!!! אני אשיר לך את ויוואלדי בעצמי!!!"],
+    sus: ["אדוני, זו הפעם השלישית היום שאתה מתקשר עם ׳כאב באוזן של החתול׳.", "זה לא חירום, זו מתיחה. אני רושמת: ׳מתיחה, לא דחוף׳.", "תעודת הזהות שלך 123456789? גם של מושיקו שהתקשר אתמול."],
+    timeout: ["אדוני? אם אתה שותק אני מעבירה אותך לסוף התור.", "שקט? מצוין. ככה נראה מוקד שעובד."],
+    explode: ["[RAGE NOISES] אני מתפטרת ופותחת קופת חולים פרטית רק בשבילי!!! *טריקה*", "אאאאא!!! ספרת ביקורת!!! ספרת! ביקורת!!! *טריקה*"],
+    caught: ["פנייתך נרשמה. נחזור אליך תוך 7–10 ימי עסקים. או שלא. *ניתוק*"] },
+  sara: { e: "👩‍🏫", n: "שרה המנהלת", tag: "מנהלת בית הספר. השעיה בלחיצה.", cost: 1300, stars: 4, reward: 520, timer: 5, tough: .66, para: 1.3, voice: { pitch: 1.15, rate: 1.05, seed: 11, blip: 520, robot: .6 }, trig: "השעיה|מזכירות|הורים|יומן|מבחן|ציון|שיעור|מורה|טיול|suspen|parents|exam|grade|teacher|class|trip",
+    weak: { weird: 1.5, noise: 1.4 }, res: { pets: .5 },
+    greet: ["שרה, הנהלה. אם זה בקשר לטיול השנתי, הוא בוטל.", "לשכת המנהלת, שרה מדברת. יש לך דקה אחת."],
+    low: ["מעניין. ובאיזו כיתה אתה?", "אני רושמת את זה ביומן.", "נדבר על זה באסיפת ההורים."],
+    mid: ["אתה יודע כמה מכתבים כתבתי להורים השבוע?!", "תביא את היומן למזכירות. עכשיו!", "אני... שומרת... על... רוגע. מקצועי."],
+    high: ["השעיה!!! לכולם!!! גם לי!!!", "ביטלתי את ההפסקות!!! את כולן!!! לתמיד!!!", "אני מצלצלת בצלצול בעצמי!!! צלצללל!!!"],
+    sus: ["אני מזהה את הקול. אתה זה שפיזר במבה בחדר המורים.", "מתיחה? מצוין. אני מעבירה את זה ליועצת.", "כבר התקשרו אליי היום עם הבדיחה הזאת. פעמיים."],
+    timeout: ["אני מחכה. גם ההשעיה שלך מחכה.", "השתיקה שלך נרשמת ביומן."],
+    explode: ["[RAGE NOISES] אני פורשת לפנסיה!!! היום!!! עכשיו!!! *טריקה*", "אאאאא!!! בית הספר סגור!!! כולם הביתה!!! *טריקה*"],
+    caught: ["אני מסיימת את השיחה. ומחר אתה מגיע עם ההורים. *ניתוק*"] },
+  stern: { e: "🧠", n: "ד״ר שטרן", tag: "פסיכולוג רגוע (בוס סופי)", cost: 1600, stars: 5, reward: 650, timer: 5, tough: .6, para: 1.4, voice: { pitch: .8, rate: .75, seed: 6, blip: 300, robot: .4 }, trig: "אמא|חלום|רגש|מרגיש|פחד|ילדות|ספה|בוכה|mother|mom|dream|feel|fear|childhood|couch|cry",
     weak: { pets: 1.5, noise: 1.4 }, res: { weird: .4 },
     greet: ["שלום. כאן ד״ר שטרן. אני שומע שאתה מתקשר. איך זה גורם לך להרגיש?"],
     low: ["מעניין. ומה אתה חושב שזה אומר עליך?", "אני מקשיב. קח את הזמן שלך.", "אני רושם את זה. *שרבוט*"],
@@ -397,6 +647,36 @@ const PACKS = {
     ["weird", 19, "מה היית עושה אם היית שוקולד? אני לא שופט."],
     ["weird", 21, "איך אתה יודע שאתה לא סתם קול שמישהו שומע בטלפון?"],
   ]},
+  school: { e: "🔔", n: "ההפסקה הגדולה", d: "מציתים, מזכירות, טרופית וצלצולים.", cost: 350, lines: [
+    ["service", 20, "אחי, המצית שלי אצלך בתיק? כי התיק שלך בוער."],
+    ["service", 21, "שרה קוראת לך בדחיפות למזכירות. היא אמרה להביא כיסא."],
+    ["pets", 21, "יש פה חתול שמטפס על המקרר של הטרופיות ולא מוכן לרדת בלי עורך דין."],
+    ["noise", 21, "המנהלת, פינת העישון הפכה למועדון לילה. יש תור בכניסה."],
+    ["food", 20, "יש לכם פיצה בטעם טרופית ענבים? רק את הטעם, בלי הפיצה."],
+    ["weird", 20, "ראיתי חתול לובש את הסווטשירט של המנהלת. זה בסדר מבחינתך?"],
+    ["tech", 20, "הצלצול נתקע. אתה יכול לצלצל ידנית? חזק."],
+    ["food", 19, "אפשר לרשום במחברת? אני אחזיר אחרי הצבא."],
+    ["noise", 22, "השיעור הועבר לבריכה העירונית. תביא בגד ים ויומן."],
+    ["service", 21, "אני רוצה להגיש תלונה על הצלצול. הוא תמיד מפריע לי באמצע ההפסקה."],
+  ]},
+  israeli: { e: "🇮🇱", n: "ישראלי עד הסוף", d: "שליחים, ועד בית, תורים, ו׳עוד חמש דקות׳.", cost: 600, lines: [
+    ["service", 21, "שלום, אני השליח. החבילה שלך אצלי, אבל אני בבית קפה. תוכל לקפוץ?"],
+    ["service", 20, "השארתי לך את החבילה ליד הדלת. לא הדלת שלך. דלת בחולון."],
+    ["service", 22, "אני ממתין על הקו כבר ארבע שעות. רק רציתי להגיד שהחלפתם מוזיקה וזה פגע בי."],
+    ["service", 21, "הנציג אמר שיחזרו אליי ׳בהקדם׳. זה היה שלוש מערכות בחירות אחורה."],
+    ["service", 20, "אני רוצה לבטל את המנוי, אבל רק אם תנסה לשכנע אותי שעה וחצי. אני צריך את זה."],
+    ["food", 21, "אפשר מנת פלאפל, אבל שהכדורים יהיו מרובעים? יש לי אחר כך פגישה רשמית."],
+    ["food", 20, "הזמנתי שקשוקה בשתיים בלילה. מה זאת אומרת ׳זה לא בורקס׳?"],
+    ["food", 19, "יש לכם במבה בלי בוטנים? הבן שלי רוצה רק את הצורה."],
+    ["noise", 21, "מדבר מוועד הבית. החלטנו שאתה משלם על המעלית פעמיים, כי אתה גם עולה וגם יורד."],
+    ["noise", 20, "זה השכן. המזגן שלך על 16 מעלות ויש פינגווינים במרפסת שלי."],
+    ["noise", 22, "אני מקבוצת הוואטסאפ של הגן. של מי קופסת השניצל שנשכחה פה מ-2021?"],
+    ["car", 21, "חסמתי אותך בחניה, אבל רק לחמש דקות. חמש דקות ישראליות. כלומר יומיים."],
+    ["car", 20, "בוויז כתוב שיש פקק אצלך בסלון. אתה יכול לזוז קצת?"],
+    ["tech", 21, "מדברים מהבנק. כדי לבטל את ההונאה, תגיד לי בקול את כל הסודות שלך. גם מהיסודי."],
+    ["weird", 20, "מה יותר קשה: לקבוע תור לרופא, או למצוא חניה בתל אביב בשישי בצהריים?"],
+    ["weird", 21, "אתה בטוח שאתה לא בן דוד שלי? בסוף כולם פה בני דודים."],
+  ]},
   hell: { e: "🔥", n: "שירות לקוחות מהגיהנום", d: "תלונות, ראוטרים בפאניקה ושכנים מסתוריים.", cost: 750, lines: [
     ["service", 21, "אני מתקשר לבטל את המנוי שלי. לא, לא אצלכם. סתם, כללי."],
     ["service", 20, "הכפתור ׳צור קשר׳ שלכם יצר איתי קשר. עכשיו אנחנו ביחד. מזל טוב."],
@@ -424,6 +704,9 @@ const TRAPS = [
   "*צוחק לתוך השפופרת* סליחה, סליחה... *ממשיך לצחוק*",
   "המים אצלך זורמים? אז תסגור את הברז! חחחח",
   "אה... אני... בוא נתחיל מההתחלה.",
+  "אחי, תגיד, יש לך מטען לאייפון?",
+  "מה קורה? מה העניינים? ...טוב, יאללה ביי.",
+  "זה מהבנק! ...לא, סתם. חחח",
 ];
 
 // ---------- Upgrades ----------
@@ -447,7 +730,59 @@ const ACHS = [
   { id: "collect", e: "🎭", n: "אלף קולות", d: "פתח את כל דמויות המתקשר." },
   { id: "packs",   e: "📚", n: "ספר הבדיחות", d: "פתח את כל חבילות המשפטים." },
   { id: "close",   e: "😅", n: "על חוט השערה", d: "נצח כשהחשד מעל 80%." },
+  { id: "corner",  e: "👑", n: "מלך הפינה", d: "הגע ל-500 כאוס בהפסקה אחת בפינת עישון." },
+  { id: "mic",     e: "🎙️", n: "בלי תסריט", d: "נצח שיחה עם 3 משפטים לפחות שנאמרו במיקרופון." },
 ];
+const PERSONA_DESC_EN = [
+  "Shouts as if everyone is hard of hearing. Old-school attitude.",
+  "Talks slowly, chews loudly, and thinks everything is philosophy.",
+  "Only gives orders. Never says thank you.",
+  "A robotic voice and 25% less suspicion.",
+  "Everything works better on this alien. Bonus to every joke.",
+  "Always cheerful, calls everyone 'my friend' and brings Bollywood music. A real Indian-English voice.",
+];
+const VICTIM_TAG_EN = [
+  "Short-tempered business owner",
+  "Confused by technology",
+  "Paranoid eccentric neighbor",
+  "School kiosk seller",
+  "Courier who is always \"already downstairs\"",
+  "Terrifyingly patient support agent",
+  "School guard who sees everything",
+  "Loud fitness coach",
+  "Clinic clerk who never has a free slot",
+  "The principal. Suspension on speed dial.",
+  "Calm psychologist (final boss)",
+];
+const PACK_INFO_EN = {
+  basic: ["Classic Nonsense", "Everyday absurdities and awkward calls."],
+  pets: ["Imaginary Pets", "Dragons, invisible cats, and elevator giraffes."],
+  car: ["Weird Car Problems", "Emotional cars, strawberry fuel, and evil GPS."],
+  weird: ["Nonsense Questions", "Philosophical questions to break any brain."],
+  school: ["The Big Break", "Lighters, the principal's office, grape juice and the school bell."],
+  israeli: ["Totally Israeli", "Couriers, building committees, endless queues, and \"five more minutes\"."],
+  hell: ["Customer Support from Hell", "Complaints, panicked routers, and mysterious neighbors."],
+};
+const UPGRADE_DESC_EN = [
+  "+1 second for every turn.", "Suspicion rises 15% more slowly.", "+25% coins from every successful prank.",
+];
+const ACHIEVEMENT_EN = [
+  ["First Prank", "Make a target lose it for the first time."], ["Caught Red-Handed", "The target realizes it's a prank."],
+  ["Hot Streak", "Land 3 killer lines in a row."], ["Unstoppable", "Land 5 killer lines in a row."],
+  ["Perfect Call", "Win without a flop or silence."], ["Quick Wit", "Win in 4 lines or fewer."],
+  ["Nobody Is Safe", "Make every target lose it."], ["The Therapist Needs Therapy", "Break Dr. Stern."],
+  ["Tycoon", "Earn 3,000 coins in total."], ["Voice Collector", "Unlock every caller."],
+  ["Joke Book", "Unlock every joke pack."], ["Close Call", "Win with over 80% suspicion."],
+  ["King of the Corner", "Reach 500 chaos in one break at the Smoking Corner."],
+  ["No Script Needed", "Win a call with at least 3 lines spoken into the mic."],
+];
+const personaDescription = key => locale() === "he" ? PERSONAS[key].d : PERSONA_DESC_EN[Object.keys(PERSONAS).indexOf(key)];
+const victimTag = key => locale() === "he" ? VICTIMS[key].tag : VICTIM_TAG_EN[Object.keys(VICTIMS).indexOf(key)];
+const packName = key => locale() === "he" ? PACKS[key].n : PACK_INFO_EN[key][0];
+const packDescription = key => locale() === "he" ? PACKS[key].d : PACK_INFO_EN[key][1];
+const upgradeDescription = key => locale() === "he" ? UPGRADES[key].d : UPGRADE_DESC_EN[Object.keys(UPGRADES).indexOf(key)];
+const achievementName = item => locale() === "he" ? item.n : ACHIEVEMENT_EN[ACHS.indexOf(item)][0];
+const achievementDescription = item => locale() === "he" ? item.d : ACHIEVEMENT_EN[ACHS.indexOf(item)][1];
 
 const VICTORY_SFX = ["[RAGE NOISES]", "[SCREAMING]", "[BEEP]", "[!@#$%]", "[HEAVY BREATHING]", "[TABLE SLAM]"];
 const KILL_FLOAT = ["💢", "🤬", "🔥", "😡", "💥"];
@@ -455,18 +790,23 @@ const FACES = ["😐", "🙁", "😠", "😡", "🤬", "🤯"];
 
 // ---------- Save ----------
 const KEY = "prankdialer_tycoon_v1";
+function browserLanguage() {
+  const code = (navigator.language || "en").slice(0, 2).toLowerCase();
+  return code === "iw" ? "he" : LANGUAGES.some(([id]) => id === code) ? code : "en";
+}
 const DEFAULT = () => ({
   coins: 0, earned: 0,
   personas: ["grandpa", "nir"], victims: ["avi", "tzipi"], packs: ["basic"],
   upgrades: { timer: 0, voice: 0, tycoon: 0 },
   ach: [], beaten: [], stats: { calls: 0, wins: 0, bestCombo: 0 },
-  sound: true, tts: false, sel: { persona: "grandpa", victim: "avi" },
+  sound: true, tts: true, voiceVer: 2, language: browserLanguage(), xp: 0, level: 1, missions: [], daily: { last: "", streak: 0 }, redeemed: [], hideInstall: false, sel: { persona: "grandpa", victim: "avi" },
 });
 function load() {
   const d = DEFAULT();
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
-    if (raw) return { ...d, ...raw, upgrades: { ...d.upgrades, ...raw.upgrades }, stats: { ...d.stats, ...raw.stats }, sel: { ...d.sel, ...raw.sel } };
+    if (raw && raw.voiceVer !== 2) { raw.tts = true; raw.voiceVer = 2; }
+    if (raw) return { ...d, ...raw, language: LANGUAGES.some(([id]) => id === raw.language) ? raw.language : "en", upgrades: { ...d.upgrades, ...raw.upgrades }, stats: { ...d.stats, ...raw.stats }, sel: { ...d.sel, ...raw.sel } };
   } catch (e) {}
   return d;
 }
@@ -528,26 +868,294 @@ const sfx = {
   ach: () => [784, 988, 1175, 1568].forEach((f, i) => tone([f], .12, { type: "triangle", vol: .07, delay: i * .09 })),
 };
 
-// ---------- Text to speech (optional, experimental) ----------
+function noiseBurst(dur, freq, vol) {
+  const c = ac(); if (!c) return;
+  const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 1.2;
+  const g = c.createGain(), t = c.currentTime;
+  g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * .8); g.gain.linearRampToValueAtTime(.001, t + dur);
+  src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t);
+}
+function sweep(type, path, dur, vol, delay = 0) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(path[0], t);
+  path.slice(1).forEach((f, i) => o.frequency.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (path.length - 1)));
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.01, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .02);
+}
+Object.assign(sfx, {
+  bolly: () => [587, 659, 740, 880, 784, 740, 659, 587].forEach((f, i) => tone([f, f * 1.5], .13, { type: "triangle", vol: .05, delay: i * .12 })),
+  fart: () => { sweep("sawtooth", [110 + Math.random() * 50, 40], .35, .3); sweep("square", [70, 45], .3, .08, .05); },
+  pee: () => noiseBurst(1.4, 2200, .12),
+  splash: () => noiseBurst(.25, 900, .2),
+  plop: () => sweep("sine", [420, 70], .2, .35),
+  boing: () => sweep("triangle", [180, 620, 260], .32, .18),
+  siren: () => { sweep("sine", [800, 400, 800], .5, .2); sweep("sine", [800, 400, 800], .5, .2, .5); },
+  cough: () => { sweep("square", [200, 80], .15, .2); sweep("square", [180, 70], .15, .2, .22); },
+  lighter: () => { sweep("triangle", [1500, 300], .08, .1); noiseBurst(.12, 3000, .05); },
+});
+
+// ---------- Text to speech (Web Speech API + robot bleeps) ----------
+// voice: { pitch, rate, seed (picks a system voice), blip (Hz of the robot chatter, 0 = none), robot (0..1 chatter volume) }
+const SPEECH_LANG = { en: "en-US", he: "he-IL", ar: "ar-SA", es: "es-ES", fr: "fr-FR", de: "de-DE", ru: "ru-RU", pt: "pt-BR", ja: "ja-JP", zh: "zh-CN" };
+const HAS_TTS = "speechSynthesis" in window;
+let VOICES = [];
+function loadVoices() { try { VOICES = speechSynthesis.getVoices(); } catch (e) {} }
+if (HAS_TTS) { loadVoices(); try { speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch (e) {} }
+function pickVoice(seed = 0, lang = SPEECH_LANG[locale()]) {
+  const norm = v => (v.lang || "").toLowerCase().replace("_", "-"), want = lang.toLowerCase();
+  let list = [];
+  if (lang !== SPEECH_LANG[locale()]) {
+    // An accent voice: exact match first (en-IN), then Hindi voices (they read English with the same accent)
+    list = VOICES.filter(v => norm(v) === want);
+    if (!list.length && want === "en-in") list = VOICES.filter(v => norm(v).startsWith("hi"));
+  }
+  if (!list.length) list = VOICES.filter(v => norm(v).startsWith(want.slice(0, 2)));
+  return list.length ? list[seed % list.length] : null;
+}
+// Split a line so that a character with an accent voice (voice.alt) says the English bits in that voice
+function speechParts(text, voice) {
+  const base = SPEECH_LANG[locale()];
+  if (!voice.alt) return [{ text, lang: base }];
+  if (locale() === "en") return [{ text, lang: voice.alt }];
+  if (["es", "fr", "de", "pt"].includes(locale())) return [{ text, lang: base }]; // Latin-script lines: can't tell English apart
+  return text.split(/([A-Za-z][A-Za-z ,.!?'’-]*[A-Za-z!?.])/).map(t => t.trim()).filter(Boolean)
+    .map(t => ({ text: t, lang: /[A-Za-z]/.test(t) && !/[^\x00-\x7F]/.test(t) ? voice.alt : base }));
+}
+let blipTimer = 0;
+function stopBlips() { clearInterval(blipTimer); blipTimer = 0; }
+function startBlips(voice) {
+  stopBlips();
+  if (!voice.blip || !voice.robot) return;
+  let n = 0;
+  blipTimer = setInterval(() => {
+    const f = voice.blip * (n++ % 2 ? 1.5 : 1) * (.85 + Math.random() * .3);
+    tone([f], .045, { type: "square", vol: .03 * voice.robot });
+  }, clamp(140 / voice.rate, 70, 220));
+}
+// Resolves when the line is done (or cut off), so the conversation can take turns.
 function speak(text, voice) {
-  if (!S.tts || !("speechSynthesis" in window)) return;
+  if (!S.tts || !HAS_TTS) return Promise.resolve();
+  const clean = text.replace(/\*[^*]*\*|\[[^\]]*\]/g, " ").replace(/\p{Extended_Pictographic}/gu, "").replace(/\s+/g, " ").trim();
+  if (!clean) return Promise.resolve();
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => { if (done) return; done = true; stopBlips(); resolve(); };
+    try {
+      const parts = speechParts(clean, voice);
+      let left = parts.length;
+      parts.forEach((part, i) => {
+        const u = new SpeechSynthesisUtterance(part.text);
+        const accent = part.lang !== SPEECH_LANG[locale()];
+        const v = pickVoice(voice.seed, part.lang);
+        u.lang = v ? v.lang : part.lang; if (v) u.voice = v;
+        u.pitch = clamp(accent ? voice.altPitch ?? voice.pitch : voice.pitch, 0, 2);
+        u.rate = clamp(accent ? voice.altRate ?? voice.rate : voice.rate, .5, 2.5);
+        if (i === 0) u.onstart = () => startBlips(voice);
+        u.onend = u.onerror = () => { if (--left <= 0) finish(); };
+        speechSynthesis.speak(u);
+      });
+      setTimeout(finish, 1500 + clean.length * 110 / clamp(voice.rate, .5, 2.5)); // some browsers never fire onend
+    } catch (e) { finish(); }
+  });
+}
+function hush() { stopBlips(); try { if (HAS_TTS) speechSynthesis.cancel(); } catch (e) {} }
+
+// ---------- Free talk: mic / typing, keyword matching ----------
+// Latin words get a leading \b; Hebrew has no \b, so it matches as a substring (which also catches prefixes like ה/ב/ל/ש).
+const kwRx = list => new RegExp(list.split("|").map(w => /^[a-z]/i.test(w) ? `\\b${w}` : w).join("|"), "gi");
+const KW = {
+  pets: "חתול|כלב|דרקון|תוכי|דג|ג׳ירפה|גירפה|פיל|קיפוד|נחש|חמור|פרה|תרנגול|ברווז|ארנב|אוגר|קוף|סוס|חד קרן|cat|kitten|dog|pupp|dragon|parrot|fish|giraffe|elephant|hedgehog|snake|donkey|cow|chicken|duck|rabbit|hamster|monkey|horse|unicorn",
+  car: "אוטו|רכב|מכונית|חניה|חנייה|ויז|גלגל|הגה|דלק|מוסך|טסט|פקק|אוטובוס|רמזור|car\\b|cars|parking|waze|wheel|fuel|garage|traffic|bus\\b|tire",
+  weird: "למה|איך זה|מה היה קורה|חלום|יקום|קיום|נשמה|פילוסופ|why|what if|how come|universe|dream|exist|soul|meaning of",
+  service: "תלונה|מנהל|הזמנתי|הזמנה|להחזיר|החזר|קבלה|מנוי|לבטל|נציג|המתנה|חבילה|שליח|משלוח|תור|complain|manager|ordered|order|refund|return|receipt|subscription|cancel|on hold|package|delivery|courier",
+  tech: "מחשב|אינטרנט|ראוטר|וויי פיי|וייפיי|סיסמה|סיסמא|אפליקציה|וואטסאפ|פייסבוק|טאבלט|מקלדת|עכבר|בינה מלאכותית|רובוט|computer|internet|router|wi-?fi|password|whatsapp|facebook|tablet|keyboard|mouse|robot",
+  food: "פיצה|חומוס|פלאפל|שווארמה|בורקס|שקשוקה|במבה|גבינה|תוספת|לחם|עוגה|שניצל|סלט|קפה|בננה|קטשופ|חרדל|שוקולד|גלידה|pizza|hummus|falafel|burger|cheese|topping|bread|cake|salad|coffee|banana|ketchup|mustard|chocolate|ice cream|sandwich",
+  noise: "רעש|שקט|צועק|צעקות|חצוצרה|תופים|מוזיקה|שכן|שכנה|קיר|מסיבה|נובח|נביחות|לשיר|noise|loud|quiet|shout|scream|trumpet|drum|music|neighbo|wall|party|bark|sing",
+};
+const KW_RX = Object.fromEntries(Object.entries(KW).map(([c, l]) => [c, kwRx(l)]));
+const ABSURD_RX = kwRx("נוצות|נוצה|חייזר|מקרר|גשם|פינגווין|ירח|חללית|טוסטר|גרב|קקטוס|דינוזאור|מטריה|ענן|קשת|נינג׳ה|פיראט|זומבי|רוח רפאים|דרקון|חד קרן|מכונת זמן|ספגטי|feather|alien|fridge|refrigerator|rain|penguin|moon|spaceship|toaster|sock|cactus|dinosaur|umbrella|rainbow|ninja|pirate|zombie|ghost|time machine|unicorn|spaghetti");
+const TRAP_RX = kwRx("מתיחה|פראנק|בדיחה|המקרר שלך רץ|סתם צוחק|צוחק עליך|נסיך אלברט|prank|joke|just kidding|fridge running|refrigerator running|prince albert");
+const QUESTION_RX = /\?|^(למה|איך|מה|האם|מי|איפה|כמה)\s|^(why|how|what|who|where|is|are|can|could|do|does)\b/i;
+const ECHO = {
+  he: {
+    kill: ["״{w}״?! אמרת עכשיו ״{w}״?!", "אני שומע ״{w}״ והדם שלי רותח!", "מי מתקשר באמצע היום לדבר איתי על ״{w}״?!", "״{w}״!!! אתה יודע איזה יום עבר עליי?!"],
+    ok: ["רגע... ״{w}״? מה זה קשור אליי?", "״{w}״? אתה בטוח שהגעת למספר הנכון?", "אני לא בטוח שהבנתי את העניין עם ״{w}״."],
+    loud: ["מה?! מה אתה ממלמל שם?!", "אני לא מאמין למה שאני שומע!", "אתה רציני עכשיו?!"],
+    meh: ["״{w}״? וזהו? זה כל מה שיש לך?", "כן, ״{w}״. מה עוד?"],
+    flop: ["מה? לא הבנתי מילה.", "אתה מדבר אליי או אל המקרר?", "אהה... כן? ומה הלאה?"],
+    trap: ["״{w}״? אמרת ״{w}״?! 🤨", "רגע רגע... ״{w}״? אני מתחיל להבין פה משהו."],
+    repeat: ["אמרת את זה כבר! אתה תקוע?", "שוב אותו דבר? אתה תקליט שבור?"],
+    q: ["ומאיפה אני אמור לדעת?!", "אני נראה לך גוגל?!", "שאלה מצוינת. התשובה: לא!"],
+  },
+  en: {
+    kill: ["\"{w}\"?! Did you just say \"{w}\"?!", "I hear \"{w}\" and my blood is boiling!", "Who calls in the middle of the day to talk about \"{w}\"?!", "\"{w}\"!!! Do you know what kind of day I've had?!"],
+    ok: ["Wait... \"{w}\"? What does that have to do with me?", "\"{w}\"? Are you sure you have the right number?", "I'm not sure I follow the whole \"{w}\" thing."],
+    loud: ["What?! What are you mumbling about?!", "I can't believe what I'm hearing!", "Are you serious right now?!"],
+    meh: ["\"{w}\"? That's it? That's all you've got?", "Yeah, \"{w}\". What else?"],
+    flop: ["What? I didn't get a word of that.", "Are you talking to me or to your fridge?", "Uh... okay? And?"],
+    trap: ["\"{w}\"? Did you say \"{w}\"?! 🤨", "Hold on... \"{w}\"? I'm starting to get it."],
+    repeat: ["You already said that! Are you stuck?", "Same thing again? Are you a broken record?"],
+    q: ["How am I supposed to know?!", "Do I look like Google to you?!", "Great question. The answer: no!"],
+  },
+};
+const PRESETS = {
+  he: ["למה החתול שלי נובח על המקרר?", "האם אפשר להחזיר את הגשם שקניתי אתמול?", "שלום, הזמנתי פיצה עם נוצות. איפה הנוצות?",
+    "הדג שלי לא מדבר איתי מאז יום שלישי. תוכל לתווך?", "אני מתקשר מהירח. יש לכם משלוחים לירח?", "הטוסטר שלי מתגעגע אליך. מתי אתה בא?",
+    "סליחה, זה הטלפון של החייזר מקומה 3?", "אני רוצה לקבוע תור לבכות. יש משהו מחר?", "השכן גידל דינוזאור במרפסת. למי מתלוננים?",
+    "יש לכם גרביים בטעם שווארמה?", "החבילה שלי הגיעה, אבל היא מסרבת לצאת מהקופסה.", "המטריה שלי הפוכה. זה אומר שהגשם יורד למעלה?"],
+  en: ["Why is my cat barking at the fridge?", "Can I return the rain I bought yesterday?", "Hi, I ordered a pizza with feathers. Where are the feathers?",
+    "My fish hasn't spoken to me since Tuesday. Can you mediate?", "I'm calling from the moon. Do you deliver to the moon?", "My toaster misses you. When are you coming over?",
+    "Sorry, is this the phone of the alien from the third floor?", "I'd like to book an appointment to cry. Anything tomorrow?", "My neighbor is raising a dinosaur on his balcony. Who do I complain to?",
+    "Do you sell shawarma-flavored socks?", "My package arrived, but it refuses to come out of the box.", "My umbrella is upside down. Does that mean the rain falls up?"],
+};
+function presetList() {
+  if (PRESETS[locale()]) return shuffle(PRESETS[locale()].slice()).slice(0, 8);
+  const lines = shuffle(S.packs.flatMap(k => PACKS[k].lines));
+  return [...new Set(lines.map(localizedJoke))].slice(0, 6);
+}
+const wordAt = (text, i) => {
+  const a = text.lastIndexOf(" ", i) + 1, b = text.indexOf(" ", i);
+  return text.slice(a, b < 0 ? text.length : b).replace(/^[\s"״'“(]+|[\s?!.,:;"״'”)]+$/g, "");
+};
+const fillW = (tpl, w) => tpl.split("{w}").join(w);
+function analyzeSpeech(g, raw) {
+  const text = raw.trim().replace(/\s+/g, " ");
+  const words = text.split(" ").length;
+  const all = rx => [...text.matchAll(rx)];
+  let cat = "weird", best = 0, catHits = 0, firstCat = null;
+  for (const c of REAL_CATS) {
+    const ms = all(KW_RX[c]); catHits += ms.length;
+    if (ms.length > best) { best = ms.length; cat = c; }
+    if (ms[0] && (!firstCat || ms[0].index < firstCat.index)) firstCat = ms[0];
+  }
+  const absurd = all(ABSURD_RX), trig = g.V.trig ? all(kwRx(g.V.trig)) : [];
+  const trap = all(TRAP_RX)[0];
+  const question = QUESTION_RX.test(text);
+  let pow = 11 + 2.5 * Math.min(catHits, 3) + 5 * Math.min(absurd.length, 2) + (trig.length ? 6 : 0) + (question ? 2 : 0) + Math.min(words, 16) * .35;
+  if (words < 3) pow = Math.min(pow, 9);
+  const key = text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "");
+  const repeat = g.said.has(key); g.said.add(key);
+  if (repeat) pow *= .45;
+  const eff = lineEff([cat, pow], g.P, g.V);
+  const E = ECHO[locale()];
+  let react = "";
+  if (E) {
+    const hit = absurd[0] || trig[0] || firstCat, w = hit && wordAt(text, hit.index);
+    if (trap) react = fillW(rnd(E.trap), wordAt(text, trap.index));
+    else if (repeat) react = rnd(E.repeat);
+    else if (eff < 13) react = w ? fillW(rnd(E.meh), w) : rnd(E.flop);
+    else react = w ? fillW(rnd(eff >= 22 ? E.kill : E.ok), w) : rnd(E.loud);
+    if (!trap && !repeat && question && eff >= 13 && Math.random() < .6) react += " " + rnd(E.q);
+  }
+  return { text, cat, eff, trap: !!trap, react };
+}
+
+// Speech recognition (Chrome / Edge / Safari). Hold = push-to-talk, quick tap = toggle.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, micDownAt = 0, waveRaf = 0, waveLevel = 0, meter = null;
+const canTalk = g => g && g === G && !g.over && g.waiting && !g.listening;
+function kickWave(v = .9) { waveLevel = Math.max(waveLevel, v); }
+function drawWave() {
+  const cv = $("#micWave"); if (!cv || !rec) { waveRaf = 0; return; }
+  const W = cv.width = 168, H = cv.height = 52, x = cv.getContext("2d");
+  let lvl = waveLevel;
+  if (meter) {
+    meter.an.getByteTimeDomainData(meter.buf);
+    let peak = 0; for (const v of meter.buf) peak = Math.max(peak, Math.abs(v - 128));
+    lvl = Math.max(lvl, peak / 45);
+  }
+  waveLevel *= .92;
+  x.clearRect(0, 0, W, H); x.fillStyle = "#fff";
+  const n = 14, bw = W / n, t = performance.now() / 110;
+  for (let i = 0; i < n; i++) {
+    const h = Math.max(4, H * clamp(lvl, .08, 1) * (.3 + .7 * Math.abs(Math.sin(t + i * 1.3))));
+    x.fillRect(i * bw + bw * .2, (H - h) / 2, bw * .6, h);
+  }
+  waveRaf = requestAnimationFrame(drawWave);
+}
+async function startMeter() {
+  // Real input level for the wave. Skipped on Android, where a second mic stream can starve the recognizer.
+  if (/Android/i.test(navigator.userAgent) || !navigator.mediaDevices?.getUserMedia) return;
   try {
-    const clean = text.replace(/\*[^*]*\*|\[[^\]]*\]/g, " ").trim(); if (!clean) return;
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = "he-IL";
-    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("he"));
-    if (v) u.voice = v;
-    u.pitch = voice.pitch; u.rate = voice.rate;
-    speechSynthesis.speak(u);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!rec) { stream.getTracks().forEach(t => t.stop()); return; }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), an = ctx.createAnalyser();
+    an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
+    meter = { ctx, an, stream, buf: new Uint8Array(an.fftSize) };
   } catch (e) {}
 }
-function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+function stopMeter() {
+  if (!meter) return;
+  meter.stream.getTracks().forEach(t => t.stop()); meter.ctx.close().catch(() => {}); meter = null;
+}
+function setMicUI(on) {
+  const b = $("#micBtn"); if (!b) return;
+  b.classList.toggle("live", on);
+  $("#micLbl").textContent = on ? tr("listening") : tr("talk");
+  if (on && !waveRaf) drawWave();
+}
+function micDown() {
+  const g = G;
+  if (g && g.listening) { micStop(); return; }
+  if (!canTalk(g)) return;
+  if (!SR) { toast(tr("noMic")); toggleTypebox(true); return; }
+  hush(); sfx.click();
+  micDownAt = performance.now();
+  g.listening = true;
+  let finalText = "", interim = "", err = "";
+  const live = addBubble("me live", `<div class="who">🎙️ ${tr("listening")}</div>...`);
+  const r = rec = new SR();
+  r.lang = SPEECH_LANG[locale()]; r.interimResults = true; r.continuous = true;
+  r.onresult = e => {
+    interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
+      else interim += e.results[i][0].transcript;
+    }
+    if (live) live.innerHTML = `<div class="who">🎙️ ${tr("listening")}</div>${esc((finalText + interim).trim() || "...")}`;
+    const chat = $("#chat"); if (chat) chat.scrollTop = chat.scrollHeight;
+    kickWave();
+  };
+  r.onsoundstart = r.onspeechstart = () => kickWave(.6);
+  r.onerror = e => { err = e.error; };
+  r.onend = () => {
+    if (rec === r) rec = null;
+    clearTimeout(g.micCap); stopMeter(); setMicUI(false); live && live.remove();
+    g.listening = false;
+    if (g !== G || g.over) return;
+    const text = (finalText + " " + interim).trim();
+    if (text) sayFree(g, text, true);
+    else if (err !== "aborted") toast(err === "not-allowed" || err === "service-not-allowed" ? tr("micDenied") : tr("noSpeech"));
+  };
+  try { r.start(); } catch (e) { err = "not-allowed"; r.onend(); return; }
+  setMicUI(true); startMeter();
+  g.micCap = setTimeout(micStop, 12000);
+}
+function micUp() { if (rec && performance.now() - micDownAt > 400) micStop(); }
+function micStop() { try { rec && rec.stop(); } catch (e) {} }
+function micAbort() { try { rec && rec.abort(); } catch (e) {} }
+function toggleTypebox(force) {
+  const box = $("#typebox"); if (!box) return;
+  box.hidden = force === undefined ? !box.hidden : !force;
+  document.querySelector('[data-a="typing"]')?.classList.toggle("on", !box.hidden);
+  if (!box.hidden) $("#typeIn").focus();
+}
+function sayFree(g, text, mic) {
+  if (!canTalk(g)) return;
+  const o = analyzeSpeech(g, text);
+  if (mic) { o.mic = true; g.micTurns++; mission("mic"); }
+  playTurn(g, o);
+}
 
 // ---------- UI helpers ----------
 const screen = $("#screen");
 const wrap = $("#wrap");
 function coinsHTML() { return `<span class="coins">🪙 ${fmt(S.coins)}</span>`; }
-function catChip(c, m, cls) { return `<span class="chip ${cls}">${CATS[c].e} ${CATS[c].n}${m ? ` ×${m}` : ""}</span>`; }
+function catChip(c, m, cls) { return `<span class="chip ${cls}">${CATS[c].e} ${categoryName(c)}${m ? ` ×${m}` : ""}</span>`; }
 function toast(html) {
   const t = document.createElement("div"); t.className = "toast"; t.innerHTML = html;
   $("#toasts").appendChild(t); setTimeout(() => t.remove(), 3300);
@@ -580,7 +1188,7 @@ function unlockAch(id) {
   if (S.ach.includes(id)) return null;
   S.ach.push(id); S.coins += 50; S.earned += 50;
   const a = ACHS.find(a => a.id === id);
-  setTimeout(() => { sfx.ach(); toast(`${a.e} הישג נפתח: <b>${a.n}</b> · +50 🪙`); }, 300);
+  setTimeout(() => { sfx.ach(); toast(`${a.e} ${locale() === "he" ? "הישג נפתח" : "Achievement unlocked"}: <b>${achievementName(a)}</b> · +50 🪙`); }, 300);
   return a;
 }
 function checkGlobalAchs() {
@@ -597,9 +1205,12 @@ function checkGlobalAchs() {
 //  SCREENS
 // =========================================================
 let currentView = "home";
+$("#language").innerHTML = LANGUAGES.map(([code, name]) => `<option value="${code}">${name}</option>`).join("");
+setLanguage(S.language);
 function go(view, arg) {
   currentView = view;
-  ({ home: renderHome, select: renderSelect, shop: renderShop, ach: renderAch })[view](arg);
+  setLanguage(S.language);
+  ({ home: renderHome, select: renderSelect, shop: renderShop, ach: renderAch, corner: renderCorner, room: renderRoom })[view](arg);
 }
 
 // ---------- Home ----------
@@ -609,31 +1220,33 @@ function renderHome() {
     <div style="display:flex;justify-content:space-between;align-items:center">${coinsHTML()}<span class="chip">🏆 ${S.ach.length}/${ACHS.length}</span></div>
     <div class="logo">
       <div class="l1">PRANKDIALER</div><div class="l2">TYCOON</div>
-      <div class="tag">סימולטור המתיחות הטלפוניות. תחייג. תבלבל. תברח. 📞💢</div>
+      <div class="tag">${TAGLINE[locale()]}</div>
     </div>
     <div class="big-phone">☎️</div>
     <div class="stats-row">
-      <span class="chip">📞 ${S.stats.calls} שיחות</span>
-      <span class="chip">💥 ${S.stats.wins} פיצוצים</span>
-      <span class="chip">🔥 שיא קומבו ${S.stats.bestCombo}</span>
+      <span class="chip">📞 ${statCount("calls", S.stats.calls)}</span>
+      <span class="chip">💥 ${statCount("wins", S.stats.wins)}</span>
+      <span class="chip">🔥 ${tr("combo")} ${S.stats.bestCombo}</span>
     </div>
-    <button class="btn primary" data-a="select">📞 התחל מתיחה</button>
+    ${installHintHTML()}
+    ${levelHTML()}
+    <button class="btn primary" data-a="select">📞 ${tr("start")}</button>
+    ${missionsHTML()}
     <div class="grid">
-      <button class="btn" data-a="shop">🛒 חנות</button>
-      <button class="btn" data-a="ach">🏆 הישגים</button>
+      <button class="btn go" data-a="corner">🚬 ${tr("corner")}</button>
+      <button class="btn" data-a="room">🔊 ${tr("breakRoom")}</button>
+    </div>
+    <div class="grid">
+      <button class="btn" data-a="shop">🛒 ${tr("shop")}</button>
+      <button class="btn" data-a="ach">🏆 ${tr("achievements")}</button>
     </div>
     <div class="toggles">
-      <button class="btn" data-a="sound">${S.sound ? "🔊 צלילים: פועל" : "🔇 צלילים: כבוי"}</button>
-      <button class="btn" data-a="tts">${S.tts ? "🗣️ דיבור: פועל" : "🤐 דיבור: כבוי"}</button>
+      <button class="btn" data-a="sound">${S.sound ? "🔊" : "🔇"} ${tr("sound")}: ${toggleState(S.sound)}</button>
+      <button class="btn" data-a="tts">${S.tts ? "🗣️" : "🤐"} ${tr("speech")}: ${toggleState(S.tts)}</button>
     </div>
     <div class="howto">
-      <b>איך משחקים?</b><br>
-      1. בחר דמות מתקשר וקורבן.<br>
-      2. בכל תור יש לך <b>שעון חול</b> לבחור אחד מ-3 משפטים (מקשים 1/2/3 עובדים).<br>
-      3. כל משפט שייך לקטגוריה (🐾🚗🤔📦💻🍕🔊). פגיעה ב<b>נקודת התורפה</b> של הקורבן = עצבים מטורפים וקומבו!<br>
-      4. משפטים חלשים או שתיקה מעלים את <b>מד החשד</b> 🕵️. הגיע ל-100%? נתפסת.<br>
-      5. זהירות מ<b>קלישאות</b> ישנות. הן מתחפשות לקטגוריה הנכונה 😏<br>
-      6. מד העצבים ב-100% = 💥 הקורבן מתפוצץ ואתה מרוויח מטבעות.
+      <b>${tr("howto")}</b><br>
+      ${HELP[locale()].map((line, i) => `${i + 1}. ${line}`).join("<br>")}
     </div>
   </div>`;
 }
@@ -643,10 +1256,10 @@ function renderSelect() {
   const sel = S.sel;
   const pCards = Object.entries(PERSONAS).map(([k, p]) => {
     const owned = S.personas.includes(k);
-    const mults = Object.entries(p.mult).map(([c, m]) => catChip(c, m, "weak")).join("") || `<span class="chip weak">✨ הכל ×${p.base}</span>`;
+    const mults = Object.entries(p.mult).map(([c, m]) => catChip(c, m, "weak")).join("") || `<span class="chip weak">✨ ${locale() === "he" ? "הכל" : "All"} ×${p.base}</span>`;
     return `<button class="card ${sel.persona === k ? "sel" : ""} ${owned ? "" : "locked"}" data-a="pick-p" data-k="${k}">
       ${owned ? "" : `<span class="lock">🔒${fmt(p.cost)}</span>`}
-      <div class="emo">${p.e}</div><div class="nm">${p.n}</div><div class="ds">${p.d}</div>
+      <div class="emo">${p.e}</div><div class="nm">${personName(k)}</div><div class="ds">${personaDescription(k)}</div>
       <div class="chips">${mults}</div></button>`;
   }).join("");
   const vCards = Object.entries(VICTIMS).map(([k, v]) => {
@@ -655,43 +1268,44 @@ function renderSelect() {
     return `<button class="card ${sel.victim === k ? "sel" : ""} ${owned ? "" : "locked"}" data-a="pick-v" data-k="${k}" style="margin-bottom:9px">
       ${owned ? "" : `<span class="lock">🔒${fmt(v.cost)}</span>`}
       <div class="vrow"><div class="emo">${v.e}</div><div class="info">
-        <div class="nm">${v.n} ${beaten ? "✅" : ""}</div>
-        <div class="ds">${v.tag} · <span class="stars">${"★".repeat(v.stars)}${"☆".repeat(5 - v.stars)}</span> · 🪙${v.reward} · ⏳${v.timer + S.upgrades.timer}ש׳</div>
+        <div class="nm">${victimName(k)} ${beaten ? "✅" : ""}</div>
+        <div class="ds">${victimTag(k)} · <span class="stars">${"★".repeat(v.stars)}${"☆".repeat(5 - v.stars)}</span> · 🪙${v.reward} · ⏳${v.timer + S.upgrades.timer}${tr("seconds")}</div>
         <div class="chips">${Object.entries(v.weak).map(([c, m]) => catChip(c, m, "weak")).join("")}${Object.entries(v.res).map(([c, m]) => catChip(c, m, "res")).join("")}</div>
       </div></div></button>`;
   }).join("");
   const canGo = S.personas.includes(sel.persona) && S.victims.includes(sel.victim);
   screen.innerHTML = `
-    <div class="topbar"><button class="back" data-a="home">→</button><h2>הכנה למתיחה</h2>${coinsHTML()}</div>
+    <div class="topbar"><button class="back" data-a="${returnCorner ? "corner" : "home"}">→</button><h2>${tr("choose")}</h2>${coinsHTML()}</div>
     <div class="scroll">
-      <div class="section-title">1 · מי אתה היום? (קול המתקשר)</div>
+      <div class="section-title">${tr("caller")} ${tr("callerHint")}</div>
       <div class="grid">${pCards}</div>
-      <div class="section-title">2 · בחר קורבן <span class="muted" style="font-weight:400">· אדום = נקודת תורפה, תכלת = חסין</span></div>
+      <div class="section-title">${tr("victim")} <span class="muted" style="font-weight:400">· ${tr("weakness")}</span></div>
       ${vCards}
     </div>
-    <div class="sticky-go"><button class="btn go" data-a="dial" ${canGo ? "" : "disabled"}>📞 חייג עכשיו!</button></div>`;
+    <div class="sticky-go"><button class="btn go" data-a="dial" ${canGo ? "" : "disabled"}>${tr("dial")}</button></div>`;
 }
 
 // ---------- Shop ----------
 let shopTab = "personas";
 function renderShop(tab) {
   if (tab) shopTab = tab;
-  const tabs = [["personas", "🎭 דמויות"], ["victims", "🎯 קורבנות"], ["packs", "📚 משפטים"], ["upgrades", "⚙️ שדרוגים"]];
+  const tabs = [["coins", `🪙 ${tr("storeCoins")}`], ["personas", tr("storePersonas")], ["victims", tr("storeVictims")], ["packs", tr("storePacks")], ["upgrades", tr("storeUpgrades")]];
   let items = "";
   const row = (e, n, d, extra, owned, cost, a, k) => `
     <div class="shop-item"><div class="emo">${e}</div><div class="info"><div class="nm" style="font-weight:800">${n}</div>
       <div class="ds muted" style="font-size:12px">${d}</div>${extra || ""}</div>
       ${owned ? `<span class="owned">${owned}</span>` : `<button class="buy" data-a="${a}" data-k="${k}" ${S.coins >= cost ? "" : "disabled"}>🪙${fmt(cost)}</button>`}
     </div>`;
-  if (shopTab === "personas") items = Object.entries(PERSONAS).map(([k, p]) => row(p.e, p.n, p.d, "", S.personas.includes(k) && "✔ שלך", p.cost, "buy-p", k)).join("");
-  if (shopTab === "victims") items = Object.entries(VICTIMS).map(([k, v]) => row(v.e, v.n, `${v.tag} · פרס 🪙${v.reward}`, `<div class="stars">${"★".repeat(v.stars)}${"☆".repeat(5 - v.stars)}</div>`, S.victims.includes(k) && "✔ פתוח", v.cost, "buy-v", k)).join("");
-  if (shopTab === "packs") items = Object.entries(PACKS).map(([k, p]) => row(p.e, p.n, `${p.d} (${p.lines.length} משפטים)`, `<div class="sample">״${esc(rnd(p.lines)[2])}״</div>`, S.packs.includes(k) && "✔ שלך", p.cost, "buy-k", k)).join("");
+  if (shopTab === "personas") items = Object.entries(PERSONAS).map(([k, p]) => row(p.e, personName(k), personaDescription(k), "", S.personas.includes(k) && `✔ ${tr("owned")}`, p.cost, "buy-p", k)).join("");
+  if (shopTab === "victims") items = Object.entries(VICTIMS).map(([k, v]) => row(v.e, victimName(k), `${victimTag(k)} · ${locale() === "he" ? "פרס" : "Reward"} 🪙${v.reward}`, `<div class="stars">${"★".repeat(v.stars)}${"☆".repeat(5 - v.stars)}</div>`, S.victims.includes(k) && `✔ ${tr("unlocked")}`, v.cost, "buy-v", k)).join("");
+  if (shopTab === "packs") items = Object.entries(PACKS).map(([k, p]) => row(p.e, packName(k), `${packDescription(k)} (${p.lines.length} ${tr("conversations")})`, `<div class="sample">"${esc(localizedJoke(rnd(p.lines)))}"</div>`, S.packs.includes(k) && `✔ ${tr("owned")}`, p.cost, "buy-k", k)).join("");
+  if (shopTab === "coins") items = coinStoreHTML();
   if (shopTab === "upgrades") items = Object.entries(UPGRADES).map(([k, u]) => {
     const lvl = S.upgrades[k], max = u.costs.length;
-    return row(u.e, `${u.n} <span class="muted" style="font-size:11px">רמה ${lvl}/${max}</span>`, u.d, "", lvl >= max && "✔ מקסימום", u.costs[lvl], "buy-u", k);
+    return row(u.e, `${locale() === "he" ? u.n : ["Large Hourglass", "Voice Changer Pro", "Tycoon Contract"][Object.keys(UPGRADES).indexOf(k)]} <span class="muted" style="font-size:11px">${tr("level")} ${lvl}/${max}</span>`, upgradeDescription(k), "", lvl >= max && `✔ ${tr("max")}`, u.costs[lvl], "buy-u", k);
   }).join("");
   screen.innerHTML = `
-    <div class="topbar"><button class="back" data-a="home">→</button><h2>🛒 חנות</h2>${coinsHTML()}</div>
+    <div class="topbar"><button class="back" data-a="home">→</button><h2>🛒 ${tr("shop")}</h2>${coinsHTML()}</div>
     <div class="tabs">${tabs.map(([k, n]) => `<button class="tab ${shopTab === k ? "on" : ""}" data-a="tab" data-k="${k}">${n}</button>`).join("")}</div>
     <div class="scroll" style="background:var(--panel2)">${items}</div>`;
 }
@@ -704,10 +1318,10 @@ function buy(list, key, cost, after) {
 // ---------- Achievements ----------
 function renderAch() {
   screen.innerHTML = `
-    <div class="topbar"><button class="back" data-a="home">→</button><h2>🏆 הישגים ${S.ach.length}/${ACHS.length}</h2>${coinsHTML()}</div>
+    <div class="topbar"><button class="back" data-a="home">→</button><h2>🏆 ${tr("achievements")} ${S.ach.length}/${ACHS.length}</h2>${coinsHTML()}</div>
     <div class="scroll">${ACHS.map(a => `
-      <div class="ach ${S.ach.includes(a.id) ? "" : "off"}"><div class="emo">${a.e}</div><div><div class="nm">${a.n}</div><div class="ds">${a.d}</div></div></div>`).join("")}
-      <p class="muted" style="font-size:12px;text-align:center;margin-top:8px">כל הישג = 50 🪙 בונוס</p>
+      <div class="ach ${S.ach.includes(a.id) ? "" : "off"}"><div class="emo">${a.e}</div><div><div class="nm">${achievementName(a)}</div><div class="ds">${achievementDescription(a)}</div></div></div>`).join("")}
+      <p class="muted" style="font-size:12px;text-align:center;margin-top:8px">${tr("bonus")}</p>
     </div>`;
 }
 
@@ -734,13 +1348,15 @@ function buildOptions() {
   const strong = rnd(topN);
   const others = scored.filter(s => s !== strong);
   const mid = rnd(others);
-  const trapText = rnd(TRAPS.filter(t => !G.usedTraps.has(t))) || rnd(TRAPS);
+  const trapText = locale() === "he"
+    ? rnd(TRAPS.filter(t => !G.usedTraps.has(t))) || rnd(TRAPS)
+    : tr("caught");
   G.usedTraps.add(trapText);
   const weakCats = Object.keys(V.weak);
   const fakeCat = Math.random() < .6 ? rnd(weakCats) : rnd(REAL_CATS);
   const opts = [
-    { text: strong.l[2], cat: strong.l[0], eff: strong.eff },
-    { text: mid.l[2], cat: mid.l[0], eff: mid.eff },
+    { text: localizedJoke(strong.l), cat: strong.l[0], eff: strong.eff },
+    { text: localizedJoke(mid.l), cat: mid.l[0], eff: mid.eff },
     { text: trapText, cat: fakeCat, eff: 3, trap: true },
   ];
   return shuffle(opts);
@@ -754,14 +1370,15 @@ function addBubble(kind, html, extra = "") {
   return b;
 }
 function victimSays(text, angry) {
-  addBubble("v", `<div class="who">${G.V.e} ${G.V.n}</div>${esc(text)}`, angry ? "angry" : "");
-  speak(text, { pitch: 1, rate: angry ? 1.35 : 1.05 });
+  addBubble("v", `<div class="who">${G.V.e} ${victimName(G.vk)}</div>${esc(text)}`, angry ? "angry" : "");
+  const v = G.V.voice, heat = G.rage / 100;
+  speak(text, { ...v, pitch: v.pitch + heat * .5, rate: v.rate * (angry ? 1.3 : 1 + heat * .2), robot: v.robot * (1 + heat) });
 }
 async function victimTyping(ms) {
   const b = addBubble("v", `<div class="typing"><i></i><i></i><i></i></div>`);
   await sleep(ms); b && b.remove();
 }
-function sys(text, he) { addBubble("sys", esc(text), he ? "he" : ""); }
+function sys(text) { addBubble("sys", esc(text), ["he", "ar"].includes(locale()) ? "he" : ""); }
 
 function updateMeters() {
   const r = clamp(G.rage, 0, 100), s = clamp(G.sus, 0, 100);
@@ -770,7 +1387,7 @@ function updateMeters() {
   const face = $("#face"); face.textContent = FACES[Math.min(5, Math.floor(r / 20))];
   face.style.transform = `scale(${1 + r / 200})`;
   $("#vAvatar").style.borderColor = r > 66 ? "var(--red)" : r > 33 ? "var(--orange)" : "var(--cyan)";
-  $("#combo").textContent = G.combo >= 2 ? `🔥 COMBO x${G.combo}` : "";
+  $("#combo").textContent = G.combo >= 2 ? `🔥 ${COMBO_TAG[locale()]} ×${G.combo}` : "";
 }
 
 function renderCallScreen() {
@@ -778,19 +1395,26 @@ function renderCallScreen() {
   screen.innerHTML = `
     <div class="call-head">
       <div class="avatar ringing" id="vAvatar">${V.e}</div>
-      <div><div class="vname">${V.n}</div><div class="vsub" id="callStatus">📵 מספר חסוי · מחייג...</div></div>
+      <div><div class="vname">${victimName(G.vk)}</div><div class="vsub" id="callStatus">📵 ${tr("dialing")}</div></div>
       <div class="calltime" id="callTime">00:00</div>
-      <button class="hang" data-a="hangup" title="נתק">📵</button>
+      <button class="hang" data-a="hangup" title="${tr("hangup")}">📵</button>
     </div>
     <div class="meters">
-      <div class="meter"><span class="ml"><span class="face" id="face">😐</span> עצבים</span><div class="bar"><div class="fill rage" id="rageFill"></div></div><span class="pct" id="ragePct">0%</span></div>
-      <div class="meter"><span class="ml"><span class="face">🕵️</span> חשד</span><div class="bar"><div class="fill sus" id="susFill"></div></div><span class="pct" id="susPct">0%</span></div>
-      <div class="weakline">${P.e} אתה: <b>${P.n}</b> · תורפה: ${Object.keys(V.weak).map(c => CATS[c].e).join(" ")} · חסין: ${Object.keys(V.res).map(c => CATS[c].e).join(" ")}</div>
+      <div class="meter"><span class="ml"><span class="face" id="face">😐</span> ${tr("rage")}</span><div class="bar"><div class="fill rage" id="rageFill"></div></div><span class="pct" id="ragePct">0%</span></div>
+      <div class="meter"><span class="ml"><span class="face">🕵️</span> ${tr("suspicion")}</span><div class="bar"><div class="fill sus" id="susFill"></div></div><span class="pct" id="susPct">0%</span></div>
+      <div class="weakline">${P.e} ${tr("you")}: <b>${personName(S.sel.persona)}</b> · ${tr("weak")}: ${Object.keys(V.weak).map(c => CATS[c].e).join(" ")} · ${tr("resistant")}: ${Object.keys(V.res).map(c => CATS[c].e).join(" ")}</div>
     </div>
     <div class="chat" id="chat"><div class="dialer" id="dialer"><span class="cur">_</span></div></div>
     <div class="controls">
       <div class="hourglass"><span class="hg">⏳</span><div class="tbar"><div id="timeFill"></div></div><span id="timeTxt">--</span><span class="combo" id="combo"></span></div>
-      <div class="opts" id="opts"><div class="waiting">📡 ממתין לחיבור...</div></div>
+      <div class="opts" id="opts"><div class="waiting">📡 ${tr("wait")}</div></div>
+      <div class="presets" id="presets" hidden>${G.presets.map((p, i) => `<button class="preset" data-a="preset" data-i="${i}">💬 ${esc(p)}</button>`).join("")}</div>
+      <form class="typebox" id="typebox" hidden><input id="typeIn" autocomplete="off" maxlength="160" placeholder="${tr("typeHint")}"><button class="side" type="submit">➤</button></form>
+      <div class="talkbar">
+        <button class="side" type="button" data-a="ideas" title="${tr("ideas")}">💡</button>
+        <button class="mic" id="micBtn" type="button"><span>🎙️</span><span id="micLbl">${tr("talk")}</span><canvas id="micWave"></canvas></button>
+        <button class="side" type="button" data-a="typing" title="⌨️">⌨️</button>
+      </div>
     </div>`;
 }
 
@@ -798,9 +1422,10 @@ async function startCall() {
   const P = PERSONAS[S.sel.persona], V = VICTIMS[S.sel.victim];
   hush();
   G = { P, V, vk: S.sel.victim, rage: 0, sus: 0, combo: 0, maxCombo: 0, turns: 0, flops: 0, timeouts: 0, killers: 0,
-        used: new Set(), usedTraps: new Set(), over: false, waiting: false, raf: 0, clockId: 0, t0: 0, opts: [] };
+        used: new Set(), usedTraps: new Set(), said: new Set(), presets: presetList(), micTurns: 0, listening: false, typing: false, over: false, waiting: false, raf: 0, clockId: 0, t0: 0, opts: [] };
   const g = G;
   currentView = "call";
+  setLanguage(S.language);
   S.stats.calls++; save();
   renderCallScreen();
   updateMeters();
@@ -816,19 +1441,20 @@ async function startCall() {
     if (ch !== "-") sfx.dtmf(ch);
     await sleep(ch === "-" ? 120 : 95);
   }
-  $("#callStatus").textContent = "🔔 מצלצל...";
+  $("#callStatus").textContent = `🔔 ${tr("ringing")}`;
   for (let i = 0; i < 2; i++) {
     if (g !== G || g.over) return;
-    sfx.ring(); sys("[RING RING]");
+    sfx.ring(); sys(tr("ringFx"));
     await sleep(1500);
   }
   if (g !== G || g.over) return;
   // --- Connected ---
   sfx.connect();
+  if (S.sel.persona === "raj") setTimeout(sfx.bolly, 250);
   $("#vAvatar").classList.remove("ringing");
-  $("#callStatus").textContent = "🟢 מחובר";
+  $("#callStatus").textContent = `🟢 ${tr("connected")}`;
   dialer.remove();
-  sys("[CLICK] — השיחה התחברה", true);
+  sys(tr("clickFx"), true);
   g.t0 = Date.now();
   g.clockId = setInterval(() => {
     const s = Math.floor((Date.now() - g.t0) / 1000), el = $("#callTime");
@@ -836,7 +1462,7 @@ async function startCall() {
   }, 500);
   await victimTyping(500);
   if (g !== G || g.over) return;
-  victimSays(rnd(V.greet));
+  victimSays(locale() === "he" ? rnd(V.greet) : tr("greeting"));
   await sleep(350);
   nextTurn(g);
 }
@@ -855,17 +1481,20 @@ function nextTurn(g) {
 
 function startTimer(g) {
   const total = (g.V.timer + S.upgrades.timer) * 1000;
-  g.tStart = performance.now(); g.tTotal = total;
+  g.tStart = g.lastNow = performance.now(); g.tTotal = total;
   let lastSec = null;
   const fill = $("#timeFill"), txt = $("#timeTxt");
   const step = () => {
     if (g !== G || g.over || !g.waiting) return;
-    const left = Math.max(0, total - (performance.now() - g.tStart));
+    const now = performance.now();
+    if (g.listening || g.typing) g.tStart += now - g.lastNow; // the clock freezes while you talk or type
+    g.lastNow = now;
+    const left = Math.max(0, total - (now - g.tStart));
     const f = left / total;
     fill.style.width = (f * 100) + "%";
     fill.classList.toggle("low", f < .3);
     const sec = Math.ceil(left / 1000);
-    txt.textContent = sec + "s";
+    txt.textContent = sec + tr("seconds");
     if (sec <= 3 && sec !== lastSec && left > 0) { sfx.tick(); lastSec = sec; }
     if (left <= 0) { onTimeout(g); return; }
     g.raf = requestAnimationFrame(step);
@@ -879,20 +1508,29 @@ function lockOptions(g, chosen) {
 }
 function susGain(base) { return base * G.V.para * G.P.sus * (S.upgrades.voice ? .85 : 1); }
 
-async function choose(i) {
+function choose(i) {
   const g = G;
-  if (!g || g.over || !g.waiting) return;
+  if (!g || g.over || !g.waiting || g.listening) return;
   const o = g.opts[i]; if (!o) return;
-  const timeFrac = Math.max(0, 1 - (performance.now() - g.tStart) / g.tTotal);
-  lockOptions(g, i);
-  sfx.click();
   if (!o.trap) g.used.add(o.text);
+  const P = PERSONAS[S.sel.persona];
+  const tic = Math.random() < (P.ticRate || .4) ? (P.altTics ? rnd(P.altTics) : LOCAL_WORDS[locale()].tics[Object.keys(PERSONAS).indexOf(S.sel.persona)]) : "";
+  playTurn(g, { ...o, text: o.text + tic }, i);
+}
+
+// One turn: o = { text, cat, eff, trap?, mic? (already said out loud), react? (victim's echo of your words) }
+async function playTurn(g, o, chosen = -1) {
+  const timeFrac = Math.max(0, 1 - (performance.now() - g.tStart) / g.tTotal);
+  lockOptions(g, chosen);
+  sfx.click();
   g.turns++;
 
-  const tic = Math.random() < .4 ? rnd(g.P.tics) : "";
-  addBubble("me", `<div class="who">${g.P.e} אתה</div>${esc(o.text + tic)}`);
-  speak(o.text + tic, g.P.voice);
-  await sleep(450);
+  // English catchphrases inside an RTL line keep their own direction (otherwise "!" jumps to the wrong end)
+  const lineHtml = ["he", "ar"].includes(locale()) ? esc(o.text).replace(/[A-Za-z][A-Za-z ,.!?'’-]*[A-Za-z!?.]/g, m => `<bdi>${m}</bdi>`) : esc(o.text);
+  addBubble("me", `<div class="who">${g.P.e} ${tr("you")}${o.mic ? " 🎙️" : ""}</div>${lineHtml}`);
+  hush(); // you interrupt whoever is still talking
+  if (o.mic) await sleep(350);
+  else await Promise.race([speak(o.text, g.P.voice), sleep(S.tts ? 4500 : 450)]);
   if (g !== G || g.over) return;
 
   let tier;
@@ -902,7 +1540,7 @@ async function choose(i) {
     g.rage += 2;
     g.sus += susGain(28);
     sfx.bad(); sfx.crickets();
-    floatText(rnd(["[AWKWARD SILENCE]", "[CRICKETS 🦗]", "[*SIGH*]"]), { cls: "cold" });
+    floatText(locale() === "he" ? rnd(["[AWKWARD SILENCE]", "[CRICKETS 🦗]", "[*SIGH*]"]) : tr("awkwardFx"), { cls: "cold" });
     shake(false);
   } else {
     const killer = o.eff >= 22;
@@ -914,11 +1552,11 @@ async function choose(i) {
       tier = "kill"; g.combo++; g.killers++; g.maxCombo = Math.max(g.maxCombo, g.combo);
       g.sus = Math.max(0, g.sus - 5);
       sfx.good(); sfx.rage(false);
-      floatText(rnd(VICTORY_SFX), { x: 40 + Math.random() * 20, y: 30 });
+      floatText(locale() === "he" ? rnd(VICTORY_SFX) : tr("rageFx"), { x: 40 + Math.random() * 20, y: 30 });
       floatText(`+${Math.round(gain)} 💢`, { cls: "he good", x: 50, y: 42 });
       burst(KILL_FLOAT, 6 + g.combo * 2, 50, 18);
       shake(true); flash();
-      if (g.combo >= 2) floatText(`COMBO x${g.combo}!`, { cls: "good", y: 55 });
+      if (g.combo >= 2) floatText(`${COMBO_TAG[locale()]} ×${g.combo}!`, { cls: "good", y: 55 });
       if (g.combo >= 3) unlockAch("combo3");
       if (g.combo >= 5) unlockAch("combo5");
     } else {
@@ -937,9 +1575,11 @@ async function choose(i) {
   await victimTyping(tier === "kill" ? 450 : 750);
   if (g !== G || g.over) return;
   const V = g.V;
-  const line = tier === "flop" ? rnd(V.sus) : rnd(g.rage > 66 ? V.high : g.rage > 33 ? V.mid : V.low);
-  victimSays(line, g.rage > 66 && tier !== "flop");
-  if (tier === "kill" && g.rage > 50) sys(rnd(["[RAGE NOISES]", "*טריקה על השולחן*", "[נשימות כבדות]", "[BEEP BEEP BEEP]"]), true);
+  const line = locale() === "he"
+    ? tier === "flop" ? rnd(V.sus) : rnd(g.rage > 66 ? V.high : g.rage > 33 ? V.mid : V.low)
+    : tier === "flop" ? tr("suspicious") : tr(g.rage > 66 ? "high" : g.rage > 33 ? "mid" : "low");
+  victimSays(o.react ? `${o.react} ${line}` : line, g.rage > 66 && tier !== "flop");
+  if (tier === "kill" && g.rage > 50) sys(locale() === "he" ? rnd(["[רעשי עצבים]", "*טריקה על השולחן*", "[נשימות כבדות]", "[BEEP BEEP BEEP]"]) : tr("rageFx"), true);
   await sleep(300);
   nextTurn(g);
 }
@@ -949,14 +1589,14 @@ async function onTimeout(g) {
   lockOptions(g, -1);
   g.timeouts++; g.combo = 0; g.turns++;
   g.sus += susGain(22);
-  sys("[...שקט מביך...] ⌛", true);
+  sys(locale() === "he" ? "[...שקט מביך...] ⌛" : tr("awkwardFx") + " ⌛", true);
   sfx.crickets();
-  floatText("[DEAD AIR]", { cls: "cold" });
+  floatText(tr("deadAir"), { cls: "cold" });
   updateMeters();
   if (g.sus >= 100) return endCall(g, false);
   await victimTyping(600);
   if (g !== G || g.over) return;
-  victimSays(rnd(g.V.timeout));
+  victimSays(locale() === "he" ? rnd(g.V.timeout) : tr("timeout"));
   await sleep(300);
   nextTurn(g);
 }
@@ -964,6 +1604,7 @@ async function onTimeout(g) {
 async function endCall(g, win, quit) {
   if (g.over) return;
   g.over = true; g.waiting = false;
+  micAbort();
   cancelAnimationFrame(g.raf); clearInterval(g.clockId);
   $("#opts") && ($("#opts").innerHTML = `<div class="waiting">${win ? "💥💥💥" : "📵"}</div>`);
   const V = g.V;
@@ -971,19 +1612,19 @@ async function endCall(g, win, quit) {
     sfx.busy(); hush();
   } else if (win) {
     await victimTyping(350);
-    victimSays(rnd(V.explode), true);
+    victimSays(locale() === "he" ? rnd(V.explode) : tr("explode"), true);
     sfx.rage(true); shake(true); flash();
     burst(["💥", "🤬", "🔥", "💢", "📞", "😡", "🤯"], 30, 50, 35);
-    floatText("[RAGE NOISES]", { y: 30 }); floatText("[TELEPHONE SLAM]", { y: 50 });
+    floatText(tr("rageFx"), { y: 30 }); floatText(tr("slamFx"), { y: 50 });
     await sleep(900);
     sfx.slam();
-    sys("[טוּט... טוּט... טוּט...]", true);
+    sys(tr("disconnect"), true);
     sfx.busy();
     await sleep(1600);
   } else {
     await victimTyping(500);
-    victimSays(rnd(V.caught));
-    sys("[CLICK] — הקורבן ניתק", true);
+    victimSays(locale() === "he" ? rnd(V.caught) : tr("caught"));
+    sys(tr("busyFx"), true);
     sfx.busy();
     await sleep(1800);
   }
@@ -1002,20 +1643,22 @@ function showResult(g, win, quit) {
     const fast = g.turns <= 4;
     const tyc = 1 + .25 * S.upgrades.tycoon;
     earn = Math.round(base * comboB * (perfect ? 1.5 : 1) * (fast ? 1.25 : 1) * tyc);
-    breakdown.push(["פרס בסיס", `🪙 ${base}`], ["בונוס קומבו (מקס׳ " + g.maxCombo + ")", `×${comboB.toFixed(1)}`]);
-    if (perfect) breakdown.push(["💎 שיחה מושלמת", "×1.5"]);
-    if (fast) breakdown.push(["⚡ מהיר", "×1.25"]);
-    if (tyc > 1) breakdown.push(["💼 חוזה טייקון", `×${tyc}`]);
+    breakdown.push([tr("base"), `🪙 ${base}`], [`${tr("comboBonus")} ${g.maxCombo})`, `×${comboB.toFixed(1)}`]);
+    if (perfect) breakdown.push([`💎 ${tr("perfect")}`, "×1.5"]);
+    if (fast) breakdown.push([`⚡ ${tr("fast")}`, "×1.25"]);
+    if (tyc > 1) breakdown.push([`💼 ${tr("tycoonBonus")}`, `×${tyc}`]);
     S.stats.wins++;
+    mission("win");
     if (!S.beaten.includes(g.vk)) S.beaten.push(g.vk);
     add("first");
     if (perfect) add("perfect");
     if (fast) add("speedy");
     if (g.vk === "stern") add("doc");
     if (g.sus >= 80) add("close");
+    if (g.micTurns >= 3) add("mic");
   } else if (!quit) {
     earn = Math.round(V.reward * .25 * clamp(g.rage, 0, 100) / 100);
-    breakdown.push(["פרס ניחומים (לפי עצבים)", `🪙 ${earn}`]);
+    breakdown.push([locale() === "he" ? "פרס ניחומים (לפי עצבים)" : tr("consolation"), `🪙 ${earn}`]);
     add("caught");
   }
   S.stats.bestCombo = Math.max(S.stats.bestCombo, g.maxCombo);
@@ -1023,29 +1666,35 @@ function showResult(g, win, quit) {
   newAch.push(...checkGlobalAchs());
   save();
   currentView = "result";
+  setLanguage(S.language);
   if (earn) setTimeout(sfx.coin, 200);
+  if (g.killers) mission("killer", g.killers);
+  grantXp(win ? 30 + 10 * V.stars : quit ? 0 : 10);
 
-  const title = win ? "הקורבן התפוצץ!" : quit ? "ניתקת באמצע" : "נתפסת!";
+  const title = win ? tr("resultWin") : quit ? tr("resultQuit") : tr("resultCaught");
   const emoji = win ? "🤯" : quit ? "📵" : "🕵️";
-  const quote = win ? rnd(["אגדה. האגדות ידברו על השיחה הזאת.", "ושוב, השכנים שמעו הכל.", "הוא עדיין צועק על הטלפון המנותק.", "מישהו צריך לקנות לו טלפון חדש."])
-    : quit ? "לפעמים גם הגיבורים הגדולים בורחים." : rnd(["תרגל את המבטא ונסה שוב.", "פחות קלישאות, יותר הזיות.", "טיפ: חפש את נקודות התורפה האדומות."]);
+  const quote = locale() === "he"
+    ? win ? rnd(["אגדה. האגדות ידברו על השיחה הזאת.", "ושוב, השכנים שמעו הכל.", "הוא עדיין צועק על הטלפון המנותק.", "מישהו צריך לקנות לו טלפון חדש."])
+      : quit ? "לפעמים גם הגיבורים הגדולים בורחים." : rnd(["תרגל את המבטא ונסה שוב.", "פחות קלישאות, יותר הזיות.", "טיפ: חפש את נקודות התורפה האדומות."])
+    : win ? tr("quoteWin") : quit ? tr("quoteQuit") : tr("quoteCaught");
   screen.innerHTML = `
     <div class="result">
       <div class="big">${emoji}</div>
       <h1 class="${win ? "win" : "lose"}">${title}</h1>
-      <div class="quote">״${quote}״</div>
+      <div class="quote">${locale() === "he" ? `״${quote}״` : `“${quote}”`}</div>
       <div class="earn">+${fmt(earn)} 🪙</div>
       <div class="statbox">
-        <div class="r"><span>קורבן</span><b>${V.e} ${V.n}</b></div>
-        <div class="r"><span>מד עצבים סופי</span><b>${Math.round(clamp(g.rage, 0, 100))}%</b></div>
-        <div class="r"><span>מד חשד סופי</span><b>${Math.round(clamp(g.sus, 0, 100))}%</b></div>
-        <div class="r"><span>משפטים / קטלניים</span><b>${g.turns} / ${g.killers}</b></div>
-        <div class="r"><span>פספוסים / שתיקות</span><b>${g.flops} / ${g.timeouts}</b></div>
+        <div class="r"><span>${tr("victimLabel")}</span><b>${V.e} ${victimName(g.vk)}</b></div>
+        <div class="r"><span>${tr("finalRage")}</span><b>${Math.round(clamp(g.rage, 0, 100))}%</b></div>
+        <div class="r"><span>${tr("finalSuspicion")}</span><b>${Math.round(clamp(g.sus, 0, 100))}%</b></div>
+        <div class="r"><span>${tr("lines")}</span><b>${g.turns} / ${g.killers}</b></div>
+        <div class="r"><span>${tr("misses")}</span><b>${g.flops} / ${g.timeouts}</b></div>
         ${breakdown.map(([a, b]) => `<div class="r"><span class="muted">${a}</span><b>${b}</b></div>`).join("")}
       </div>
-      ${newAch.length ? `<div class="statbox"><b style="color:var(--yellow)">🏆 הישגים חדשים</b>${newAch.map(a => `<div>${a.e} ${a.n} <span class="muted">+50</span></div>`).join("")}</div>` : ""}
-      <button class="btn primary" data-a="dial">📞 שוב! אותו קורבן</button>
-      <div class="grid"><button class="btn" data-a="select">🎯 קורבן אחר</button><button class="btn" data-a="home">🏠 בית</button></div>
+      ${newAch.length ? `<div class="statbox"><b style="color:var(--yellow)">${tr("newAchievements")}</b>${newAch.map(a => `<div>${a.e} ${achievementName(a)} <span class="muted">+50</span></div>`).join("")}</div>` : ""}
+      ${returnCorner ? `<button class="btn go" data-a="corner">🚬 ${tr("backCorner")}</button>` : ""}
+      <button class="btn primary" data-a="dial">${tr("same")}</button>
+      <div class="grid"><button class="btn" data-a="select">${tr("other")}</button><button class="btn" data-a="home">${tr("home")}</button></div>
     </div>`;
   if (win) burst(["🪙", "💰", "✨"], 16, 50, 25);
 }
@@ -1056,9 +1705,33 @@ function showResult(g, win, quit) {
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
   const a = el.dataset.a, k = el.dataset.k;
-  if (a !== "choose") sfx.click();
+  if (!["choose", "act", "sb", "mess"].includes(a)) sfx.click();
   switch (a) {
-    case "home": hush(); go("home"); break;
+    case "home": hush(); returnCorner = false; go("home"); break;
+    case "corner": hush(); go("corner"); break;
+    case "paypal": {
+      // The link itself opens PayPal in a new tab; here we only explain what happens next
+      const pack = COIN_PACKS[+el.dataset.i]; if (!pack) break;
+      showModal("🎟️", `${fmt(pack.coins)} 🪙 · ₪${pack.price}`, tr("afterPay"), "OK");
+      break;
+    }
+    case "redeem": redeemCode(); break;
+    case "hideInstall": S.hideInstall = true; save(); renderHome(); break;
+    case "closeModal": el.closest(".modal-back")?.remove(); if (currentView === "home") renderHome(); break;
+    case "room": go("room"); break;
+    case "act": walkAction(k); break;
+    case "sb": sfx[k] && sfx[k](); break;
+    case "gen": {
+      roomPrank = rnd(PRANK_GEN[locale() === "he" ? "he" : "en"]);
+      const box = $("#genText"); if (box) box.textContent = `"${roomPrank}"`;
+      break;
+    }
+    case "mess": {
+      const kid = KIDS[+el.dataset.i]; if (!kid) break;
+      sfx.fart();
+      toast(locale() === "he" ? `🎉 עשית מחפוני ל<b>${esc(kid.name)}</b>! הטלפון שלו השמיע רעש מביך באמצע הפינה!` : `🎉 You pranked <b>${esc(kid.name)}</b>! His phone made an embarrassing noise!`);
+      break;
+    }
     case "select": go("select"); break;
     case "shop": go("shop"); break;
     case "ach": go("ach"); break;
@@ -1066,19 +1739,29 @@ document.addEventListener("click", e => {
     case "sound": S.sound = !S.sound; save(); renderHome(); break;
     case "tts":
       S.tts = !S.tts; save(); renderHome();
-      if (S.tts) speak("שלום! זה הקול של המתיחות.", { pitch: 1, rate: 1 });
-      if (S.tts && !("speechSynthesis" in window)) toast("הדפדפן שלך לא תומך בדיבור 😢");
+      if (S.tts) speak(locale() === "he" ? "ביפ בופ! שלום! זה הקול של המתיחות." : "Beep boop! Hello! This is the prank call voice.", PERSONAS.robot.voice);
+      if (S.tts && !("speechSynthesis" in window)) toast(locale() === "he" ? "הדפדפן שלך לא תומך בדיבור 😢" : "Your browser does not support speech 😢");
       break;
     case "pick-p":
-      if (!S.personas.includes(k)) { shopTab = "personas"; toast(`🔒 ${PERSONAS[k].n} נפתח בחנות ב-🪙${fmt(PERSONAS[k].cost)}`); }
+      if (!S.personas.includes(k)) { shopTab = "personas"; toast(`🔒 ${personName(k)} ${locale() === "he" ? "נפתח בחנות ב-" : "available in the shop for "}🪙${fmt(PERSONAS[k].cost)}`); }
       S.sel.persona = k; save(); renderSelect(); break;
     case "pick-v":
-      if (!S.victims.includes(k)) { shopTab = "victims"; toast(`🔒 ${VICTIMS[k].n} נפתח בחנות ב-🪙${fmt(VICTIMS[k].cost)}`); }
+      if (!S.victims.includes(k)) { shopTab = "victims"; toast(`🔒 ${victimName(k)} ${locale() === "he" ? "נפתח בחנות ב-" : "available in the shop for "}🪙${fmt(VICTIMS[k].cost)}`); }
       S.sel.victim = k; save(); renderSelect(); break;
     case "dial":
       if (S.personas.includes(S.sel.persona) && S.victims.includes(S.sel.victim)) startCall();
       break;
     case "hangup": if (G && !G.over) endCall(G, false, true); break;
+    case "ideas": {
+      const box = $("#presets"); if (!box) break;
+      box.hidden = !box.hidden; el.classList.toggle("on", !box.hidden); break;
+    }
+    case "typing": toggleTypebox(); break;
+    case "preset": {
+      const text = G && G.presets[+el.dataset.i];
+      if (text && canTalk(G)) { el.remove(); sayFree(G, text, false); }
+      break;
+    }
     case "choose": choose(+el.dataset.i); break;
     case "buy-p": buy(S.personas, k, PERSONAS[k].cost); break;
     case "buy-v": buy(S.victims, k, VICTIMS[k].cost); break;
@@ -1090,11 +1773,1002 @@ document.addEventListener("click", e => {
     }
   }
 });
-document.addEventListener("keydown", e => {
-  if (currentView === "call" && ["1", "2", "3"].includes(e.key)) choose(+e.key - 1);
+$("#language").addEventListener("change", event => {
+  S.language = event.target.value;
+  save();
+  setLanguage(S.language);
+  if (currentView !== "call" && currentView !== "result") go(currentView);
 });
+document.addEventListener("keydown", e => {
+  if (currentView !== "call" || e.target.closest("input")) return;
+  if (["1", "2", "3"].includes(e.key)) choose(+e.key - 1);
+  if (e.code === "Space" && !e.repeat) { e.preventDefault(); micDown(); }
+});
+document.addEventListener("keyup", e => { if (e.code === "Space" && currentView === "call") micUp(); });
+document.addEventListener("pointerdown", e => { if (e.target.closest("#micBtn")) { e.preventDefault(); micDown(); } });
+document.addEventListener("pointerup", micUp);
+document.addEventListener("pointercancel", micUp);
+document.addEventListener("submit", e => {
+  if (e.target.id !== "typebox") return;
+  e.preventDefault();
+  const input = $("#typeIn"), text = input.value.trim();
+  if (!text || !canTalk(G)) return;
+  input.value = ""; input.blur();
+  sayFree(G, text, false);
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "redeemIn") redeemCode(); });
+document.addEventListener("focusin", e => { if (e.target.id === "typeIn" && G) G.typing = true; });
+document.addEventListener("focusout", e => { if (e.target.id === "typeIn" && G) G.typing = false; });
+
+// =========================================================
+//  SMOKING CORNER: walk around, make a mess, call from the payphone
+// =========================================================
+const WW = 800, WH = 500, GROUND_TOP = 195;
+const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const dist = (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2);
+const PAYPHONE = { x: 520, y: GROUND_TOP + 14 };
+let returnCorner = false; // a call started from the payphone comes back to the corner
+
+const KIDS = [
+  { name: "עידו 'המאחר'", avatar: "🧢", skin: "גאלקסי שבור", status: "מעשן בפינה" },
+  { name: "נועם 'הקיוסק'", avatar: "🎧", skin: "אייפון ורוד", status: "אוכל טוסט" },
+  { name: "איתי 'המבריז'", avatar: "🕶️", skin: "נוקיה מגן", status: "בורח משרה" },
+  { name: "דניאל 'החפרן'", avatar: "🎮", skin: "מוזהב 14", status: "משחק בראול" },
+  { name: "רועי 'מצית'", avatar: "🔥", skin: "סמסונג אדום", status: "מחפש אש" },
+  { name: "עומר 'המבריק'", avatar: "📱", skin: "שאומי כחול", status: "מצלם לטיקטוק" },
+  { name: "ליאן 'המזכירות'", avatar: "💅", skin: "אייפון פרו", status: "מדברת עם שרה" },
+  { name: "מתן 'השומר'", avatar: "👮", skin: "מוטורולה", status: "בודק תיקים" },
+  { name: "אליאור 'הוופל'", avatar: "🍫", skin: "פלאפון כשר", status: "מחלק ביס" },
+  { name: "גאיה 'הבריכה'", avatar: "🎒", skin: "אייפון שקוף", status: "מחכה לצלצול" },
+];
+const CALL_LINES = [
+  "הלו, זה הקיוסק? יש לכם טרופית בטעם פיצה?",
+  "שלום, מדברים מהעירייה. הבית ספר שלכם עובר לירח.",
+  "הלו מוטי? המפתחות שלך אצל החתול של השכנים.",
+  "שרה? כאן משרד החינוך. ביטלנו את המבחנים. לתמיד.",
+  "זה מהפיצרייה, הזמנת 40 משפחתיות עם אננס?",
+  "שלום, זה ממוקד הצלצולים. הצלצול שלכם נתקע, תצלצלו ידנית.",
+];
+const CALL_WIN = ["חחח הוא התעצבן! 😂", "ניתק לי בפנים! אגדה!", "הקלטתי! זה הולך לטיקטוק!"];
+const CALL_RUINED = ["נו!!! הוא ניתק בגללך!", "הרסת לי את המתיחה!!!", "אחי, הייתי באמצע!!!"];
+const ME_RUIN = ["הלו?! תגיד שלום לחברים שלי!", "*צועק לתוך הטלפון* זאת מתיחההה!", "פררררט לתוך הטלפון 💨"];
+const ME_ANNOY = ["אחי יש מצית?", "מה אתה מסתכל?", "יש לך משהו על הפנים. סתם.", "אתה חייב לי חמש שקל", "בוא נראה אותך עושה שכיבות סמיכה"];
+const REACT = {
+  wet: ["איכס!!! מה זה?!", "אחי השתנת עליי?!", "הנעליים החדשות שלי!!!", "אני מתקשר לאמא שלי!"],
+  stink: ["מה זה הריח הזה?!", "אחי מה אכלת?!", "אני נחנק פה!", "פויה! מי זה היה?!"],
+  slip: ["אאאא! דרכתי על זה!", "פיכסה!!! זה על הנעל!", "מי השאיר את זה פה?!"],
+  annoy: ["עזוב אותי אחי", "די!!! אתה חופר", "לך מפה", "אני אגיד למוטי!"],
+  angry: ["זהו! אני הולך למוטי!!!", "מוטי!!! הוא מציק לי!!!"],
+};
+const LAUGH = ["חחחחח", "😂😂😂", "אגדה!", "וואי וואי", "תצלמו!!"];
+const RANKS = [[0, "תלמיד חדש"], [100, "מציק מתחיל"], [250, "מפריע סדרתי"], [500, "אימת ההפסקה"], [900, "מלך פינת עישון 👑"]];
+const RANKS_EN = ["New kid", "Rookie pest", "Serial disruptor", "Terror of recess", "King of the corner 👑"];
+
+const walk = {
+  running: false, last: 0, keys: new Set(), target: null, score: 0, susp: 0, caught: 0,
+  cd: { fart: 0, pee: 0, poop: 0, annoy: 0 }, pee: 0, peeHit: new Set(),
+  clouds: [], puddles: [], poops: [], drops: [], floats: [], time: 0, placed: [],
+  combo: 0, comboT: 0, eventT: 1500, banner: null,
+};
+// Sara joins the yard during the "patrol" event: a second chaser
+const sara = { x: 30, y: 300, on: 0, chase: 0, spot: 0, tx: 400, ty: 350, hitCd: 0, bubble: null, seed: 7 };
+const cam = { x: 0, w: WW, s: 1, oy: 0 };
+const me = { x: 400, y: 440, fx: 1, fy: 0, bubble: null };
+const GUARD_PATH = [[110, 260], [690, 250], [710, 460], [130, 465]];
+const guard = { x: 110, y: 260, wp: 1, chase: 0, spot: 0, slip: 0, cough: 0, bubble: null, seed: 3 };
+const KID_FACES = ['🧑', '👦', '🧔', '👱', '👨‍🦱', '🧑‍🦰', '👩', '👨', '👦🏻', '👧'];
+const npcs = KIDS.map((p, i) => ({
+  name: p.name.split(" ")[0], avatar: KID_FACES[i], item: p.avatar, seed: i,
+  x: 90 + (i % 5) * 155, y: 250 + Math.floor(i / 5) * 140 + Math.random() * 30,
+  tx: 0, ty: 0, t: Math.random() * 120, mood: 0, bubble: null, call: null, wet: 0, slip: 0, flee: null, report: false,
+}));
+// Background people: kids behind the railing, faces popping up in the windows
+const crowd = ["🧒", "👦", "👧", "🧑", "👱", "🧕", "👦🏽", "👧🏻", "🧒🏿"].map((avatar, i) => ({
+  avatar, x: 50 + i * 88 + Math.random() * 20, y: 158 + Math.random() * 14, ph: Math.random() * 6, laugh: 0, line: "",
+}));
+const windows = [90, 250, 560, 720].map(x => ({ x, face: null, t: 60 + Math.random() * 300 }));
+const cracks = Array.from({ length: 9 }, () => { const x = Math.random() * WW, y = GROUND_TOP + 20 + Math.random() * 270; return [x, y, x + 20 + Math.random() * 40, y + (Math.random() - .5) * 20]; });
+const butts = Array.from({ length: 26 }, () => [Math.random() * WW, GROUND_TOP + 10 + Math.random() * 290]);
+
+function say(e, text, frames = 140, voice = false, pitch = 1) {
+  e.bubble = { text, t: frames };
+  if (voice && S.tts && locale() === "he") { hush(); speak(text, { pitch, rate: 1.15, seed: e.seed || 0, blip: 0, robot: 0 }); }
+}
+function cFloat(text, x, y, color = '#facc15') { walk.floats.push({ text, x, y, t: 70, color }); }
+function crowdLaugh() {
+  for (const c of [...crowd].sort(() => Math.random() - .5).slice(0, 3)) { c.laugh = 90; c.line = rnd(LAUGH); }
+}
+function refreshCoins() { const c = document.querySelector("#screen .coins"); if (c) c.textContent = `🪙 ${fmt(S.coins)}`; }
+// Chaos points are coins too: the corner and the phone calls share one wallet
+function shakeStage() {
+  const c = $("#walk-canvas"); if (!c) return;
+  c.classList.remove("shk"); void c.offsetWidth; c.classList.add("shk");
+}
+// Hits within 3 seconds of each other chain into a combo; coins grow x1.5, x2 ... up to x3
+function registerHit(x, y) {
+  walk.combo = walk.comboT > 0 ? walk.combo + 1 : 1;
+  walk.comboT = 180;
+  if (walk.combo >= 2) {
+    cFloat(`🔥 ${COMBO_TAG[locale()]} ${walk.combo}!`, x, y - 100, '#fb923c');
+    tone([380 + walk.combo * 110], .09, { type: "square", vol: .05 });
+    shakeStage();
+  }
+  mission("combo", walk.combo);
+  return Math.min(3, 1 + (walk.combo - 1) * .5);
+}
+function banner(he, en) {
+  walk.banner = { text: locale() === "he" ? he : en, t: 220 };
+  [523, 659, 784, 1047].forEach((f, i) => tone([f], .1, { type: "square", vol: .05, delay: i * .08 }));
+}
+function cornerEvent() {
+  const type = rnd(["golden", "toast", "sara"]);
+  if (type === "golden") {
+    const n = rnd(npcs); n.golden = 900;
+    banner(`⭐ ${n.name} הוא תלמיד הזהב! פגיעה בו = x3`, `⭐ ${n.name} is the golden kid! Hit him for x3`);
+  } else if (type === "toast") {
+    npcs.forEach(n => { n.call = null; n.flee = null; n.rush = true; n.tx = 365 + Math.random() * 100; n.ty = GROUND_TOP + 30 + Math.random() * 45; n.t = 720; });
+    banner("🍕 עוזי מחלק טוסטים בחינם! כולם נדחסים ליד הקיוסק", "🍕 Free toast! Everyone is crowding the kiosk");
+  } else {
+    Object.assign(sara, { on: 900, chase: 0, spot: 0, x: 30, y: 320, tx: 300, ty: 350 });
+    banner("👩‍🏫 שרה יוצאת לסיור בחצר! זהירות", "👩‍🏫 Sara is patrolling the yard! Careful");
+  }
+}
+function hitSara(kind) {
+  if (sara.on <= 0 || sara.hitCd > 0) return;
+  sara.hitCd = 120;
+  say(sara, { wet: "איכסססס!!! אני מתקשרת להורים שלך!!!", stink: "מה... זה... הריח... הזה?!?!", slip: "אאאא! העקבים שלי!!!" }[kind], 170, true, 1.2);
+  const mult = registerHit(sara.x, sara.y);
+  addScore(Math.round(payFor(sara, 40) * mult), sara.x, sara.y);
+  if (kind !== "slip") { sara.chase = 360; sara.spot = 25; }
+}
+function escaped(who) {
+  cFloat(tr("escaped"), me.x, me.y - 70, '#5cff8a');
+  addScore(15, me.x, me.y);
+  mission("escape");
+}
+function payFor(e, pts) {
+  if (walk.time - (e.paidAt ?? -1e9) < 300) return 0;
+  e.paidAt = walk.time;
+  return pts;
+}
+function addScore(n, x, y) {
+  if (!n) return;
+  walk.score = Math.max(0, walk.score + n);
+  if (n > 0) { S.coins += n; S.earned += n; save(); crowdLaugh(); }
+  if (walk.score >= 500 && unlockAch("corner")) save();
+  cFloat(`${n > 0 ? "+" : ""}${n} 🪙`, x, y - 70, n > 0 ? '#f472b6' : '#94a3b8');
+  refreshCoins();
+}
+const saraWatching = () => windows.some(w => w.face === '👩‍🏫');
+function startChase() {
+  if (guard.chase <= 0 && guard.slip <= 0) { say(guard, rnd(["היי!!! אני רואה אותך!!!", "עצור! אתה בבעיה!"]), 150, true, .6); guard.spot = 40; }
+  guard.chase = 400;
+}
+// Gross stuff gets you chased if Moti is close or Sara is looking out of a window
+function grossAct(x, y) {
+  if (saraWatching()) { cFloat("👩‍🏫 שרה ראתה מהחלון! מוטי, תתפוס אותו!", Math.max(cam.x + 150, Math.min(cam.x + cam.w - 150, x)), 120, '#fca5a5'); startChase(); }
+  else if (dist(guard.x, guard.y, x, y) < 200) startChase();
+  if (sara.on > 0 && sara.chase <= 0 && dist(sara.x, sara.y, x, y) < 180) {
+    sara.chase = 360; sara.spot = 30;
+    say(sara, rnd(["אני רואה אותך!!! השעיה!!!", "עצור מיד! למשרד שלי!!!"]), 150, true, 1.2);
+  }
+}
+function bumpMood(n, v) {
+  n.mood += v;
+  if (n.mood >= 100 && !n.report) { n.report = true; n.mood = 0; setTimeout(() => say(n, rnd(REACT.angry), 150, true, 1.3), 900); }
+}
+function hitNpc(n, kind) {
+  const [lines, mood, pts] = { wet: [REACT.wet, 30, 15], stink: [REACT.stink, 15, 5], slip: [REACT.slip, 25, 20] }[kind];
+  if (kind === 'wet') n.wet = 200;
+  if (kind === 'slip') { n.slip = 75; n.flee = null; } else n.flee = { x: me.x, y: me.y, t: 80 };
+  let bonus = 0;
+  if (n.call) { n.call = null; bonus = 10; say(n, "הטלפון נפל לי!!! " + rnd(lines), 170, true, 1.2); }
+  else say(n, rnd(lines), 150, true, 1.2);
+  bumpMood(n, mood);
+  mission(kind);
+  let mult = registerHit(n.x, n.y);
+  if (n.golden > 0) { mult *= 3; mission("golden"); cFloat("⭐ x3!", n.x, n.y - 120, '#facc15'); }
+  addScore(Math.round(payFor(n, pts + bonus) * mult), n.x, n.y);
+}
+function hitGuard(kind) {
+  if (kind === 'wet') { say(guard, "השתנת עליי?!?! אתה גמור!!!", 170, true, .5); addScore(Math.round(payFor(guard, 50) * registerHit(guard.x, guard.y)), guard.x, guard.y); startChase(); }
+  if (kind === 'stink' && guard.cough <= 0) { guard.cough = 120; say(guard, "מה זה הריח הזה?! מי פה?!", 150, true, .6); addScore(Math.round(payFor(guard, 15) * registerHit(guard.x, guard.y)), guard.x, guard.y); startChase(); }
+  if (kind === 'slip') { guard.slip = 150; guard.chase = 0; guard.spot = 0; say(guard, "אאאא! מי השאיר את זה פה?!?!", 170, true, .5); addScore(Math.round(payFor(guard, 40) * registerHit(guard.x, guard.y)), guard.x, guard.y); mission("guardSlip"); }
+}
+function nearestNpc(maxD) {
+  let best = null, bd = maxD;
+  for (const n of npcs) { const d = dist(n.x, n.y, me.x, me.y); if (d < bd && n.slip <= 0) { bd = d; best = n; } }
+  return best;
+}
+const nearPayphone = () => dist(me.x, me.y, PAYPHONE.x, PAYPHONE.y + 20) < 55;
+
+function usePayphone() {
+  returnCorner = true;
+  hush(); sfx.dtmf(5);
+  go("select");
+  toast(locale() === "he" ? "☎️ בחר קורבן ותתקשר מהטלפון הציבורי!" : "☎️ Pick a target and call from the payphone!");
+}
+
+function walkAction(type) {
+  if (currentView !== "corner" || walk.caught > 0 || walk.cd[type] > 0) return;
+  if (type === 'annoy' && nearPayphone()) { usePayphone(); return; }
+  walk.cd[type] = { fart: 70, pee: 150, poop: 240, annoy: 35 }[type];
+  if (type === 'fart') {
+    sfx.fart();
+    walk.clouds.push({ x: me.x - me.fx * 14, y: me.y - 10, r: 10, t: 240, hit: new Set() });
+    cFloat("💨 פררררט", me.x, me.y - 60, '#86efac');
+    grossAct(me.x, me.y);
+  } else if (type === 'pee') {
+    walk.pee = 90; walk.peeHit = new Set();
+    sfx.pee(); say(me, "אהההה 😌", 90);
+    grossAct(me.x, me.y);
+  } else if (type === 'poop') {
+    walk.poops.push({ x: me.x - me.fx * 26, y: me.y - me.fy * 14 + 6, age: 0 });
+    sfx.plop(); say(me, rnd(["אופס", "היה דחוף", "מתנה בשבילכם"]), 100);
+    grossAct(me.x, me.y);
+  } else {
+    const n = nearestNpc(85);
+    if (!n) { walk.cd.annoy = 15; say(me, rnd(["אין פה אף אחד להציק לו...", "הלו? מישהו?"]), 90); return; }
+    sfx.boing();
+    if (n.call) {
+      say(me, rnd(ME_RUIN), 120);
+      n.call = null;
+      setTimeout(() => say(n, rnd(CALL_RUINED), 160, true, 1.25), 500);
+      bumpMood(n, 35); mission("ruin"); addScore(Math.round(payFor(n, 25) * registerHit(n.x, n.y)), n.x, n.y);
+    } else {
+      say(me, rnd(ME_ANNOY), 110);
+      setTimeout(() => say(n, rnd(REACT.annoy), 130, true, 1.1), 500);
+      bumpMood(n, 25); addScore(payFor(n, 5), n.x, n.y);
+    }
+  }
+}
+
+function caught(by = guard) {
+  walk.caught = 160; walk.susp++;
+  const fine = Math.min(S.coins, Math.round(walk.score * .3));
+  walk.score -= fine; S.coins -= fine; save(); refreshCoins();
+  const ov = $("#w-overlay");
+  if (ov) { ov.hidden = false; ov.querySelector("b").textContent = by === sara ? tr("saraCaught") : tr("caughtTitle"); }
+  sfx.siren();
+  say(guard, "תפסתי אותך! ישר לשרה!", 160, true, .6);
+  me.x = 400; me.y = 440; walk.target = null; walk.pee = 0;
+  guard.chase = 0; guard.spot = 0; guard.x = GUARD_PATH[0][0]; guard.y = GUARD_PATH[0][1]; guard.wp = 1;
+  sara.chase = 0; sara.spot = 0; if (sara.on > 0) { sara.x = 30; sara.y = 320; }
+  walk.combo = 0; walk.comboT = 0;
+}
+
+function moveToward(e, x, y, speed, k) {
+  const dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy);
+  if (d < 2) return d;
+  const s = Math.min(d, speed * k);
+  e.x += dx / d * s; e.y += dy / d * s;
+  return d;
+}
+const clampPos = e => {
+  e.x = Math.max(25, Math.min(WW - 25, e.x));
+  e.y = Math.max(GROUND_TOP + 22, Math.min(WH - 12, e.y));
+};
+
+function updateWalk(k) {
+  walk.time += k;
+  for (const key in walk.cd) walk.cd[key] = Math.max(0, walk.cd[key] - k);
+  if (walk.caught > 0) {
+    walk.caught -= k;
+    if (walk.caught <= 0) { const ov = $("#w-overlay"); if (ov) ov.hidden = true; }
+  }
+
+  // --- You ---
+  if (walk.caught <= 0) {
+    const K = walk.keys;
+    let dx = 0, dy = 0;
+    if (K.has('ArrowLeft') || K.has('KeyA')) dx -= 1;
+    if (K.has('ArrowRight') || K.has('KeyD')) dx += 1;
+    if (K.has('ArrowUp') || K.has('KeyW')) dy -= 1;
+    if (K.has('ArrowDown') || K.has('KeyS')) dy += 1;
+    if (dx || dy) {
+      const d = Math.hypot(dx, dy);
+      me.x += dx / d * 3 * k; me.y += dy / d * 2.4 * k;
+      me.fx = dx / d; me.fy = dy / d;
+    } else if (walk.target) {
+      const px = me.x, py = me.y;
+      if (moveToward(me, walk.target.x, walk.target.y, 3, k) < 4) walk.target = null;
+      const m = Math.hypot(me.x - px, me.y - py);
+      if (m > .1) { me.fx = (me.x - px) / m; me.fy = (me.y - py) / m; }
+    }
+    clampPos(me);
+  }
+
+  // --- Pee stream ---
+  if (walk.pee > 0) {
+    walk.pee -= k;
+    const fx = me.fx || 1, fy = me.fy;
+    for (let i = 0; i < 2; i++) {
+      walk.drops.push({ x: me.x + fx * 12, y: me.y - 4, z: 16,
+        vx: fx * 4.5 + (Math.random() - .5) * .8, vy: fy * 3 + (Math.random() - .5) * .8, vz: 2.2 });
+    }
+  }
+  for (const d of walk.drops) {
+    d.x += d.vx * k; d.y += d.vy * k; d.vz -= .3 * k; d.z += d.vz * k;
+    for (const n of npcs) {
+      if (!walk.peeHit.has(n) && d.z < 34 && dist(d.x, d.y, n.x, n.y) < 22) { walk.peeHit.add(n); hitNpc(n, 'wet'); sfx.splash(); }
+    }
+    if (!walk.peeHit.has('guard') && d.z < 34 && dist(d.x, d.y, guard.x, guard.y) < 22) { walk.peeHit.add('guard'); hitGuard('wet'); }
+    if (sara.on > 0 && !walk.peeHit.has('sara') && d.z < 34 && dist(d.x, d.y, sara.x, sara.y) < 22) { walk.peeHit.add('sara'); hitSara('wet'); }
+    if (d.z <= 0) {
+      d.dead = true;
+      const p = walk.puddles.find(p => dist(p.x, p.y, d.x, d.y) < p.r + 6);
+      if (p) { p.r = Math.min(46, p.r + .5); p.t = 1200; } else walk.puddles.push({ x: d.x, y: d.y, r: 7, t: 1200 });
+    }
+  }
+  walk.drops = walk.drops.filter(d => !d.dead);
+  for (const p of walk.puddles) p.t -= k;
+  walk.puddles = walk.puddles.filter(p => p.t > 0);
+
+  // --- Fart clouds ---
+  for (const c of walk.clouds) {
+    c.r += (110 - c.r) * .08 * k; c.t -= k;
+    if (c.t < 60) continue;
+    for (const n of npcs) if (!c.hit.has(n) && dist(c.x, c.y, n.x, n.y) < c.r) { c.hit.add(n); hitNpc(n, 'stink'); }
+    if (!c.hit.has('guard') && dist(c.x, c.y, guard.x, guard.y) < c.r) { c.hit.add('guard'); hitGuard('stink'); }
+    if (sara.on > 0 && !c.hit.has('sara') && dist(c.x, c.y, sara.x, sara.y) < c.r) { c.hit.add('sara'); hitSara('stink'); }
+  }
+  walk.clouds = walk.clouds.filter(c => c.t > 0);
+
+  // --- Poop: whoever steps on it slips (yes, you too) ---
+  for (const p of walk.poops) {
+    p.age += k;
+    for (const n of npcs) if (!p.dead && n.slip <= 0 && dist(p.x, p.y, n.x, n.y) < 18) { p.dead = true; hitNpc(n, 'slip'); }
+    if (!p.dead && guard.slip <= 0 && dist(p.x, p.y, guard.x, guard.y) < 18) { p.dead = true; hitGuard('slip'); }
+    if (!p.dead && sara.on > 0 && dist(p.x, p.y, sara.x, sara.y) < 18) { p.dead = true; hitSara('slip'); }
+    if (!p.dead && p.age > 90 && dist(p.x, p.y, me.x, me.y) < 14) { p.dead = true; say(me, "אופס... דרכתי על שלי 🤢", 120); addScore(-10, me.x, me.y); cFloat(tr("epicFail"), me.x, me.y - 95, '#f87171'); shakeStage(); crowdLaugh(); }
+    if (p.dead) sfx.plop();
+  }
+  walk.poops = walk.poops.filter(p => !p.dead && p.age < 2400);
+
+  // --- Students ---
+  const callers = npcs.filter(n => n.call).length;
+  for (const n of npcs) {
+    if (n.wet > 0) n.wet -= k;
+    if (n.golden > 0) n.golden -= k;
+    if (n.slip > 0) { n.slip -= k; continue; }
+    if (n.flee) {
+      const dx = n.x - n.flee.x, dy = n.y - n.flee.y, d = Math.hypot(dx, dy) || 1;
+      n.x += dx / d * 2.4 * k; n.y += dy / d * 2.4 * k;
+      if ((n.flee.t -= k) <= 0) n.flee = null;
+    } else if (n.report) {
+      if (moveToward(n, guard.x, guard.y, 2.2, k) < 40) { n.report = false; say(n, "מוטי! הוא שם!!!", 130); startChase(); }
+    } else if (n.call) {
+      n.call.t -= k;
+      if (n.call.t <= 0) { say(n, rnd(CALL_WIN), 150); crowdLaugh(); n.call = null; }
+      else if ((n.call.next -= k) <= 0) { say(n, n.call.lines.shift() || "...", 150); n.call.next = 170; }
+    } else {
+      if ((n.t -= k) <= 0) {
+        n.tx = 40 + Math.random() * (WW - 80); n.ty = GROUND_TOP + 35 + Math.random() * (WH - GROUND_TOP - 55);
+        n.t = 120 + Math.random() * 220;
+        if (Math.random() < .35 && callers < 2) n.call = { t: 600 + Math.random() * 300, next: 20, lines: shuffle([...CALL_LINES]).slice(0, 3) };
+      }
+      if (moveToward(n, n.tx || n.x, n.ty || n.y, n.rush ? 2.2 : .8, k) < 6) n.rush = false;
+    }
+    clampPos(n);
+  }
+
+  // --- Moti the guard ---
+  if (guard.cough > 0) guard.cough -= k;
+  if (guard.slip > 0) {
+    guard.slip -= k;
+    if (guard.slip <= 0) startChase();
+  } else if (guard.spot > 0) {
+    guard.spot -= k; // the "!" moment before he starts running: your head start
+  } else if (guard.chase > 0 && walk.caught <= 0) {
+    moveToward(guard, me.x, me.y, 2.5, k);
+    guard.chase -= k;
+    if (dist(guard.x, guard.y, me.x, me.y) < 26) caught();
+    else if (guard.chase <= 0) { say(guard, "לאן הוא נעלם?! בפעם הבאה...", 130); escaped(guard); }
+  } else {
+    const [wx, wy] = GUARD_PATH[guard.wp];
+    if (moveToward(guard, wx, wy, 1.1, k) < 4) guard.wp = (guard.wp + 1) % GUARD_PATH.length;
+  }
+  clampPos(guard);
+
+  // --- Sara (patrol event) ---
+  if (sara.on > 0) {
+    sara.on -= k;
+    if (sara.hitCd > 0) sara.hitCd -= k;
+    if (sara.spot > 0) sara.spot -= k;
+    else if (sara.chase > 0 && walk.caught <= 0) {
+      moveToward(sara, me.x, me.y, 2.2, k);
+      sara.chase -= k;
+      if (dist(sara.x, sara.y, me.x, me.y) < 26) caught(sara);
+      else if (sara.chase <= 0) { say(sara, "הפעם ניצלת. הפעם.", 130); escaped(sara); }
+    } else if (moveToward(sara, sara.tx, sara.ty, 1.3, k) < 5) {
+      sara.tx = 60 + Math.random() * 680; sara.ty = GROUND_TOP + 40 + Math.random() * 240;
+    }
+    clampPos(sara);
+    if (sara.on <= 0) { sara.chase = 0; cFloat("👩‍🏫 שרה חזרה למשרד", sara.x, sara.y - 60, '#f9a8d4'); }
+    if (sara.bubble && (sara.bubble.t -= k) <= 0) sara.bubble = null;
+  }
+
+  // --- Combo timer + random events ---
+  if (walk.comboT > 0 && (walk.comboT -= k) <= 0) walk.combo = 0;
+  if ((walk.eventT -= k) <= 0) { walk.eventT = 1800 + Math.random() * 1200; cornerEvent(); }
+  if (walk.banner && (walk.banner.t -= k) <= 0) walk.banner = null;
+
+  // --- Background: crowd + windows ---
+  for (const c of crowd) { c.ph += .05 * k; if (c.laugh > 0) c.laugh -= k; }
+  for (const w of windows) {
+    if ((w.t -= k) > 0) continue;
+    if (w.face) { w.face = null; w.t = 200 + Math.random() * 400; }
+    else {
+      w.face = Math.random() < .18 ? '👩‍🏫' : rnd(['👀', '😮', '🤭', '🧑‍🏫', '👦']);
+      w.t = 130 + Math.random() * 120;
+      if (w.face === '👩‍🏫') cFloat("👩‍🏫 שרה מציצה מהחלון!", w.x, 105, '#fca5a5');
+    }
+  }
+
+  // --- Bubbles & floating text ---
+  for (const e of [me, guard, ...npcs]) if (e.bubble && (e.bubble.t -= k) <= 0) e.bubble = null;
+  for (const f of walk.floats) { f.y -= .6 * k; f.t -= k; }
+  walk.floats = walk.floats.filter(f => f.t > 0);
+}
+
+/* ---------- Drawing ---------- */
+function drawEmoji(ctx, ch, x, y, size) {
+  ctx.font = `${size}px ${EMOJI_FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, x, y);
+}
+function wrapLines(ctx, text, maxW) {
+  const lines = []; let cur = '';
+  for (const w of text.split(' ')) {
+    const t = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function drawBubble(ctx, x, y, text, bg = '#f8fafc', fg = '#0f172a', fontSize = 13, stack = true) {
+  ctx.font = `bold ${fontSize}px Rubik, sans-serif`;
+  ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lh = fontSize + 4, lines = wrapLines(ctx, text, 170);
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18, h = lines.length * lh + 10;
+  const bx = clamp(x - w / 2, cam.x + 4, cam.x + cam.w - w - 4);
+  let by = Math.max(4, y - h);
+  for (let tries = 0; stack && tries < 6; tries++) {
+    const hit = walk.placed.find(r => bx < r.x + r.w && bx + w > r.x && by < r.y + r.h && by + h > r.y);
+    if (!hit) break;
+    by = hit.y - h - 4;
+  }
+  by = Math.max(4, by);
+  if (stack) walk.placed.push({ x: bx, y: by, w, h });
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, h, 9) : ctx.rect(bx, by, w, h); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 6, by + h); ctx.lineTo(x + 6, by + h); ctx.lineTo(x, by + h + 8); ctx.fill();
+  ctx.fillStyle = fg;
+  lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 5 + lh / 2 + i * lh));
+}
+const depth = y => .78 + .4 * (y - GROUND_TOP) / (WH - GROUND_TOP);
+
+function drawBackground(ctx) {
+  // School wall with bricks
+  let g = ctx.createLinearGradient(0, 0, 0, 135);
+  g.addColorStop(0, '#3b2f5c'); g.addColorStop(1, '#2a2145');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, WW, 135);
+  ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+  for (let y = 0, row = 0; y < 135; y += 18, row++) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WW, y); ctx.stroke();
+    for (let x = (row % 2) * 30; x < WW; x += 60) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 18); ctx.stroke(); }
+  }
+  // Windows (faces pop up in them)
+  for (const w of windows) {
+    ctx.fillStyle = '#0b1324'; ctx.fillRect(w.x - 38, 20, 76, 62);
+    if (w.face) drawEmoji(ctx, w.face, w.x, 58, 34);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.strokeRect(w.x - 38, 20, 76, 62);
+    ctx.beginPath(); ctx.moveTo(w.x, 20); ctx.lineTo(w.x, 82); ctx.stroke();
+  }
+  // Uzi's kiosk
+  ctx.fillStyle = '#78350f'; ctx.fillRect(345, 14, 130, 112);
+  ctx.fillStyle = '#fde68a'; ctx.fillRect(357, 46, 106, 54);
+  drawEmoji(ctx, '🧔', 410, 78, 34);
+  ctx.fillStyle = '#92400e'; ctx.fillRect(350, 96, 120, 10);
+  ctx.fillStyle = '#f59e0b'; ctx.fillRect(355, 19, 110, 22);
+  ctx.fillStyle = '#1c1917'; ctx.font = 'bold 13px Rubik, sans-serif'; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('הקיוסק של עוזי', 410, 30);
+  // Graffiti + the ironic sign
+  ctx.save();
+  ctx.font = '900 26px Rubik, sans-serif'; ctx.fillStyle = '#f472b6'; ctx.shadowColor = '#ec4899'; ctx.shadowBlur = 12;
+  ctx.fillText('פינת עישון', 640, 112);
+  ctx.restore();
+  drawEmoji(ctx, '🚭', 170, 110, 22);
+  // Sidewalk with the crowd (background people)
+  ctx.fillStyle = '#475569'; ctx.fillRect(0, 135, WW, GROUND_TOP - 135);
+  for (const c of crowd) drawEmoji(ctx, c.avatar, c.x, c.y + Math.sin(c.ph) * 2, 26);
+  // Railing in front of them
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(0, GROUND_TOP - 30, WW, 4); ctx.fillRect(0, GROUND_TOP - 8, WW, 5);
+  for (let x = 10; x < WW; x += 40) ctx.fillRect(x, GROUND_TOP - 30, 4, 27);
+  // Asphalt
+  g = ctx.createLinearGradient(0, GROUND_TOP, 0, WH);
+  g.addColorStop(0, '#273044'); g.addColorStop(1, '#1a2030');
+  ctx.fillStyle = g; ctx.fillRect(0, GROUND_TOP - 3, WW, WH - GROUND_TOP + 3);
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2;
+  for (const [x1, y1, x2, y2] of cracks) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  ctx.fillStyle = '#e7e5e4';
+  for (const [x, y] of butts) ctx.fillRect(x, y, 5, 2);
+  // Bench + trash can
+  ctx.fillStyle = '#7c4a1e'; ctx.fillRect(590, 214, 140, 12); ctx.fillRect(600, 226, 6, 16); ctx.fillRect(714, 226, 6, 16);
+  drawEmoji(ctx, '🗑️', 55, 235, 34);
+  // Payphone: walk up to it to make a real prank call
+  ctx.fillStyle = '#334155'; ctx.fillRect(PAYPHONE.x - 3, PAYPHONE.y - 28, 6, 32);
+  ctx.fillStyle = '#1d4ed8';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(PAYPHONE.x - 17, PAYPHONE.y - 62, 34, 36, 6) : ctx.rect(PAYPHONE.x - 17, PAYPHONE.y - 62, 34, 36); ctx.fill();
+  drawEmoji(ctx, '☎️', PAYPHONE.x, PAYPHONE.y - 44, 22);
+}
+
+function drawEnt(ctx, e, avatar, label, labelColor, opts = {}) {
+  const s = depth(e.y), size = 40 * s;
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.ellipse(e.x, e.y + 2, 16 * s, 6 * s, 0, 0, Math.PI * 2); ctx.fill();
+  if (opts.golden) {
+    const pulse = 1 + Math.sin(performance.now() / 150) * .15;
+    ctx.fillStyle = 'rgba(250,204,21,.35)';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y - size * .5, 26 * s * pulse, 30 * s * pulse, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (opts.ring) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x, e.y + 2, 20 * s, 8 * s, 0, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.save(); ctx.translate(e.x, e.y - size * .55);
+  // Slipping: a full spin (and a bit) before landing flat
+  if (opts.fallen) ctx.rotate(opts.fallen > opts.fallMax - 30 ? (opts.fallMax - opts.fallen) / 30 * 4.5 * Math.PI : Math.PI / 2);
+  drawEmoji(ctx, avatar, 0, 0, size);
+  ctx.restore();
+  if (opts.item) drawEmoji(ctx, opts.item, e.x - size * .5, e.y - size * .3, size * .4);
+  if (opts.phone) drawEmoji(ctx, '📱', e.x + size * .45, e.y - size * .65, size * .45);
+  if (opts.wet) drawEmoji(ctx, '💧', e.x - size * .45, e.y - size * .95, size * .35);
+  if (opts.alert) drawEmoji(ctx, '❗', e.x, e.y - size * 1.35, size * .5);
+  if (opts.golden) drawEmoji(ctx, '⭐', e.x, e.y - size * 1.35, size * .5);
+  ctx.font = `bold ${Math.round(11 * s + 1)}px Rubik, sans-serif`;
+  ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = labelColor; ctx.fillText(label, e.x, e.y + 14 * s);
+}
+
+function drawWalk() {
+  const canvas = $("#walk-canvas"); if (!canvas) return;
+  const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  // Camera: the yard is wider than the phone, so it follows you sideways
+  // Tall phones: don't zoom in so far that you only see a sliver of the yard (at least ~330 units wide)
+  cam.s = Math.min(r.height / WH, r.width / 330); cam.w = Math.min(WW, r.width / cam.s);
+  cam.x = clamp(me.x - cam.w / 2, 0, WW - cam.w);
+  cam.oy = Math.max(0, (r.height - WH * cam.s) / 2);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#2a2145'; ctx.fillRect(0, 0, pw, ph / 2);
+  ctx.fillStyle = '#1a2030'; ctx.fillRect(0, ph / 2, pw, ph / 2);
+  ctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, -cam.x * dpr * cam.s, cam.oy * dpr);
+  walk.placed = [];
+  drawBackground(ctx);
+
+  // Puddles and poop on the ground
+  for (const p of walk.puddles) {
+    ctx.fillStyle = `rgba(250,204,21,${Math.min(1, p.t / 200) * .55})`;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * .45, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  const now = performance.now() / 300;
+  for (const p of walk.poops) {
+    ctx.strokeStyle = 'rgba(134,239,172,.7)'; ctx.lineWidth = 1.5;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      for (let j = 0; j < 8; j++) ctx.lineTo(p.x + i * 7 + Math.sin(now + j + i) * 2, p.y - 14 - j * 2.5);
+      ctx.stroke();
+    }
+    drawEmoji(ctx, '💩', p.x, p.y - 6, 22);
+  }
+
+  // People, sorted by depth
+  const ents = [
+    ...npcs.map(n => ({ y: n.y, draw: () => drawEnt(ctx, n, n.avatar, n.name, n.mood > 60 ? '#fca5a5' : '#e2e8f0', { item: n.item, phone: !!n.call, wet: n.wet > 0, fallen: n.slip, fallMax: 75, golden: n.golden > 0 }) })),
+    { y: guard.y, draw: () => drawEnt(ctx, guard, '👴', 'מוטי השומר', guard.chase > 0 ? '#f87171' : '#93c5fd', { alert: guard.chase > 0, fallen: guard.slip, fallMax: 150 }) },
+    ...(sara.on > 0 ? [{ y: sara.y, draw: () => drawEnt(ctx, sara, '👩‍🏫', 'שרה המנהלת', sara.chase > 0 ? '#f87171' : '#f9a8d4', { alert: sara.chase > 0 || sara.spot > 0 }) }] : []),
+    { y: me.y, draw: () => drawEnt(ctx, me, '😎', locale() === 'he' ? 'אתה' : 'You', '#facc15', { ring: true }) },
+  ].sort((a, b) => a.y - b.y);
+  for (const e of ents) e.draw();
+
+  // Stink clouds
+  for (const c of walk.clouds) {
+    const a = Math.min(1, c.t / 80) * .4;
+    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+    g.addColorStop(0, `rgba(132,204,22,${a})`); g.addColorStop(1, 'rgba(132,204,22,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+  }
+  // Pee drops
+  ctx.fillStyle = '#fde047';
+  for (const d of walk.drops) { ctx.beginPath(); ctx.arc(d.x, d.y - d.z, 2.2, 0, Math.PI * 2); ctx.fill(); }
+
+  // Speech bubbles
+  for (const c of crowd) if (c.laugh > 0) drawBubble(ctx, c.x, c.y - 16, c.line, '#fef08a', '#1c1917', 11, false);
+  if (nearPayphone()) drawBubble(ctx, PAYPHONE.x, PAYPHONE.y - 66, locale() === 'he' ? '☎️ לחץ 4 כדי להתקשר' : '☎️ Press 4 to call', '#bfdbfe', '#1e3a8a', 12);
+  for (const n of npcs) if (n.bubble) drawBubble(ctx, n.x, n.y - 40 * depth(n.y) - 8, n.bubble.text, n.call ? '#cffafe' : '#f8fafc');
+  if (guard.bubble) drawBubble(ctx, guard.x, guard.y - 40 * depth(guard.y) - 8, guard.bubble.text, '#fecaca', '#7f1d1d');
+  if (sara.on > 0 && sara.bubble) drawBubble(ctx, sara.x, sara.y - 40 * depth(sara.y) - 8, sara.bubble.text, '#fbcfe8', '#831843');
+  if (walk.banner) drawBubble(ctx, cam.x + cam.w / 2, 46, walk.banner.text, '#fde047', '#1c1917', 14, false);
+  if (me.bubble) drawBubble(ctx, me.x, me.y - 40 * depth(me.y) - 8, me.bubble.text, '#fde68a', '#1c1917');
+
+  // Floating coin text
+  ctx.font = 'bold 15px Rubik, sans-serif'; ctx.direction = 'rtl'; ctx.textAlign = 'center';
+  for (const f of walk.floats) {
+    ctx.globalAlpha = Math.min(1, f.t / 40);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- Screen, HUD, loop, input ---------- */
+function setText(id, text) { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; }
+function updateWalkHud() {
+  setText('w-score', String(walk.score));
+  setText('w-susp', String(walk.susp));
+  const ri = RANKS.filter(([min]) => walk.score >= min).length - 1;
+  setText('w-rank', locale() === 'he' ? RANKS[ri][1] : RANKS_EN[ri]);
+  const chasing = (guard.chase > 0 || guard.spot > 0 || (sara.on > 0 && (sara.chase > 0 || sara.spot > 0))) && walk.caught <= 0;
+  const comboEl = document.getElementById('w-combo');
+  if (comboEl) { comboEl.hidden = walk.combo < 2; setText('w-combo', `🔥 ${walk.combo} · x${Math.min(3, 1 + (walk.combo - 1) * .5)}`); }
+  ensureMissions();
+  const m = (lastMission && !lastMission.done && S.missions.includes(lastMission) && lastMission) || S.missions.find(x => !x.done && missionDef(x.id).corner) || S.missions.find(x => !x.done);
+  setText('w-mission', m ? `🎯 ${missionText(m)} · ${m.prog}/${m.goal} · 🪙${m.reward}` : '');
+  setText('w-guard', guard.slip > 0 ? tr('guardSlip') : chasing ? tr('guardChase') : tr('guardPatrol'));
+  const gEl = document.getElementById('w-guard'); if (gEl) gEl.classList.toggle('chase', chasing);
+  for (const a of ['fart', 'pee', 'poop', 'annoy']) {
+    const btn = document.getElementById(`act-${a}`); if (!btn) continue;
+    const off = walk.cd[a] > 0 || walk.caught > 0;
+    if (btn.disabled !== off) btn.disabled = off;
+  }
+  const phone = nearPayphone(), near = !phone && nearestNpc(85);
+  const mode = phone ? 'phone' : near && near.call ? 'ruin' : 'annoy';
+  setText('act-annoy-icon', { phone: '☎️', ruin: '📢', annoy: '😜' }[mode]);
+  setText('act-annoy-label', tr(`act_${mode}`));
+  const ab = document.getElementById('act-annoy'); if (ab) ab.classList.toggle('hot', mode !== 'annoy');
+}
+function renderCorner() {
+  screen.innerHTML = `
+    <div class="topbar"><button class="back" data-a="home">→</button><h2>🚬 ${tr("corner")}</h2>${coinsHTML()}</div>
+    <div class="corner-hud">
+      <span class="chip">💥 <b id="w-score">0</b></span>
+      <span class="chip" id="w-rank"></span>
+      <span class="chip">🚨 <b id="w-susp">0</b></span>
+      <span class="chip combo-chip" id="w-combo" hidden></span>
+      <span class="w-guard" id="w-guard"></span>
+    </div>
+    <div class="mission-ticker" id="w-mission"></div>
+    <div class="corner-stage">
+      <canvas id="walk-canvas"></canvas>
+      <div class="w-overlay" id="w-overlay" ${walk.caught > 0 ? "" : "hidden"}><div class="big">🚨👴🚨</div><b>${tr("caughtTitle")}</b><span>${tr("caughtSub")}</span></div>
+    </div>
+    <div class="corner-acts">
+      ${[["fart", "💨"], ["pee", "💦"], ["poop", "💩"], ["annoy", "😜"]].map(([k, e]) =>
+        `<button class="act" id="act-${k}" data-a="act" data-k="${k}"><span class="ae" id="act-${k}-icon">${e}</span><span id="act-${k}-label">${tr("act_" + k)}</span></button>`).join("")}
+    </div>
+    <div class="corner-hint">${tr("cornerHint")}</div>`;
+  $("#walk-canvas").addEventListener("pointerdown", e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    walk.target = { x: cam.x + (e.clientX - r.left) / cam.s, y: (e.clientY - r.top - cam.oy) / cam.s };
+    clampPos(walk.target);
+    ac(); // unlock audio on first tap
+  });
+  updateWalkHud();
+  if (!walk.running) { walk.running = true; walk.last = performance.now(); requestAnimationFrame(cornerLoop); }
+}
+function cornerLoop(now) {
+  if (currentView !== "corner" || !$("#walk-canvas")) { walk.running = false; walk.keys.clear(); return; }
+  const k = Math.min(2.5, (now - walk.last) / 16.67 || 1);
+  walk.last = now;
+  updateWalk(k);
+  drawWalk();
+  updateWalkHud();
+  requestAnimationFrame(cornerLoop);
+}
+
+const WALK_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
+const ACTION_KEYS = { Digit1: 'fart', Digit2: 'pee', Digit3: 'poop', Digit4: 'annoy', Numpad1: 'fart', Numpad2: 'pee', Numpad3: 'poop', Numpad4: 'annoy' };
+document.addEventListener('keydown', e => {
+  if (currentView !== 'corner') return;
+  if (ACTION_KEYS[e.code]) { e.preventDefault(); if (!e.repeat) walkAction(ACTION_KEYS[e.code]); return; }
+  if (WALK_KEYS.includes(e.code)) { e.preventDefault(); walk.keys.add(e.code); walk.target = null; }
+});
+document.addEventListener('keyup', e => walk.keys.delete(e.code));
+window.addEventListener('blur', () => walk.keys.clear());
+
+// =========================================================
+//  BREAK ROOM: soundboard, prank generator, the 10 kids
+// =========================================================
+const SOUNDBOARD = [["fart", "💨", "פלוץ מהדהד", "Echoing fart"], ["lighter", "🔥", "אחי יש מצית?", "Got a lighter?"], ["siren", "🚨", "אזעקת המנהלת", "Principal's alarm"], ["cough", "😷", "שיעול קורע", "Epic cough"]];
+const PRANK_GEN = {
+  he: ["תתקשר לקיוסק ותשאל אם יש להם פיצה בטעם טרופית ענבים", "תגיד לשומר שראית חתול לובש את הסווטשירט של המנהלת", "תבקש מהמזכירות להביא לך מצית בטעם תפוח",
+    "תגיד לשכן של הבית ספר שקנית את החצר שלו בפוביג׳י", "תשלח הודעה בקבוצה של הכיתה: ׳השיעור הועבר לבריכה העירונית׳"],
+  en: ["Call the kiosk and ask for grape-juice-flavored pizza", "Tell the guard you saw a cat wearing the principal's hoodie", "Ask the office to bring you an apple-flavored lighter",
+    "Tell the school's neighbor you bought his yard in a video game", "Text the class group: 'Class moved to the city pool'"],
+};
+let roomPrank = "";
+function renderRoom() {
+  const he = locale() === "he";
+  screen.innerHTML = `
+    <div class="topbar"><button class="back" data-a="home">→</button><h2>🔊 ${tr("breakRoom")}</h2>${coinsHTML()}</div>
+    <div class="scroll">
+      <div class="section-title">📢 ${tr("soundboard")}</div>
+      <div class="grid">${SOUNDBOARD.map(([k, e, nh, ne]) => `<button class="btn" data-a="sb" data-k="${k}">${e} ${he ? nh : ne}</button>`).join("")}</div>
+      <div class="section-title">🎲 ${tr("prankGen")}</div>
+      <div class="howto" id="genText">${esc(roomPrank || tr("prankGenHint"))}</div>
+      <button class="btn" data-a="gen" style="margin-top:8px">🎲 ${tr("prankGenBtn")}</button>
+      <div class="section-title">👥 ${tr("kids")}</div>
+      ${KIDS.map((p, i) => `<div class="shop-item"><div class="emo">${p.avatar}</div><div class="info"><div class="nm" style="font-weight:800">${esc(p.name)}</div>
+        <div class="ds muted" style="font-size:12px">📱 ${esc(p.skin)} · ${esc(p.status)}</div></div><button class="buy" data-a="mess" data-i="${i}">⚡</button></div>`).join("")}
+    </div>`;
+}
+
+// =========================================================
+//  PROGRESSION: XP & levels, missions, daily gift
+// =========================================================
+const xpNeed = lvl => 80 + lvl * 40;
+const TITLES = [[1, "מתיחון", "Prank Rookie"], [3, "מטריד חובב", "Amateur Pest"], [6, "פרנקסטר", "Prankster"], [10, "מלך הטלפון", "Phone King"], [15, "אגדת פינת עישון", "Corner Legend"], [25, "אגדת המתיחות", "Prank Legend"]];
+const levelTitle = () => { const t = TITLES.filter(([l]) => S.level >= l).pop(); return locale() === "he" ? t[1] : t[2]; };
+function showModal(emoji, title, body, btn) {
+  document.querySelector(".modal-back")?.remove();
+  const m = document.createElement("div");
+  m.className = "modal-back";
+  m.innerHTML = `<div class="modal"><div class="big">${emoji}</div><h2>${title}</h2><p>${body}</p><button class="btn primary" data-a="closeModal">${btn}</button></div>`;
+  wrap.appendChild(m);
+  sfx.ach(); burst(["🪙", "✨", "🎉", "⭐"], 22, 50, 35);
+}
+function grantXp(n) {
+  if (!(n > 0)) return;
+  S.xp += n;
+  while (S.xp >= xpNeed(S.level)) {
+    S.xp -= xpNeed(S.level); S.level++;
+    const bonus = S.level * 100;
+    S.coins += bonus; S.earned += bonus;
+    if (["corner", "call"].includes(currentView)) { sfx.ach(); toast(`🆙 ${tr("levelUp")} ${S.level}! <b>${levelTitle()}</b> · +${bonus} 🪙`); }
+    else showModal("🆙", `${tr("levelUp")} ${S.level}!`, `<b>${levelTitle()}</b><br>+${bonus} 🪙`, tr("levelBtn"));
+    refreshCoins();
+  }
+  save();
+}
+
+const MISSIONS = [
+  { id: "wet", he: "תשתין על {g} אנשים בפינה", en: "Pee on {g} people in the corner", goals: [3, 6, 10], corner: true },
+  { id: "stink", he: "תפליץ על {g} אנשים", en: "Fart on {g} people", goals: [4, 8, 12], corner: true },
+  { id: "slip", he: "תגרום ל-{g} אנשים להחליק על חרא", en: "Make {g} people slip on poop", goals: [2, 4, 6], corner: true },
+  { id: "ruin", he: "תהרוס {g} שיחות מתיחה של אחרים", en: "Ruin {g} prank calls", goals: [1, 2, 4], corner: true },
+  { id: "guardSlip", he: "תגרום למוטי השומר להחליק", en: "Make Moti the guard slip", goals: [1, 2], corner: true },
+  { id: "escape", he: "תברח מהשומרים {g} פעמים", en: "Escape the guards {g} times", goals: [1, 2, 3], corner: true },
+  { id: "combo", he: "תגיע לקומבו x{g} בפינה", en: "Reach a x{g} combo in the corner", goals: [3, 4, 5], max: true, corner: true },
+  { id: "golden", he: "תפגע בתלמיד הזהב ⭐", en: "Hit the golden kid ⭐", goals: [1, 2], corner: true },
+  { id: "win", he: "תוציא {g} קורבנות מדעתם בטלפון", en: "Make {g} targets lose it on the phone", goals: [1, 2, 3] },
+  { id: "killer", he: "{g} פגיעות קטלניות בשיחות", en: "{g} killer lines in calls", goals: [5, 10, 15] },
+  { id: "mic", he: "תגיד {g} משפטים במיקרופון", en: "Say {g} lines into the mic", goals: [2, 5] },
+];
+const missionDef = id => MISSIONS.find(m => m.id === id);
+const missionText = m => (locale() === "he" ? missionDef(m.id).he : missionDef(m.id).en).replace("{g}", m.goal);
+let lastMission = null;
+function newMission(exclude) {
+  const pool = MISSIONS.filter(m => !exclude.includes(m.id) && (m.id !== "mic" || SR));
+  const def = rnd(pool);
+  const tier = Math.floor(Math.random() * Math.min(def.goals.length, 1 + Math.floor(S.level / 3)));
+  const goal = def.goals[tier];
+  return { id: def.id, goal, prog: 0, reward: 60 + goal * 15 + tier * 60 };
+}
+function ensureMissions() {
+  S.missions = (S.missions || []).filter(m => missionDef(m.id));
+  while (S.missions.length < 3) S.missions.push(newMission(S.missions.map(m => m.id)));
+}
+function mission(id, amount = 1) {
+  ensureMissions();
+  let changed = false;
+  for (const m of S.missions) {
+    if (m.id !== id || m.done) continue;
+    m.prog = missionDef(id).max ? Math.max(m.prog, amount) : m.prog + amount;
+    changed = true; lastMission = m;
+    if (m.prog >= m.goal) { m.prog = m.goal; m.done = true; completeMission(m); }
+  }
+  if (changed) save();
+}
+function completeMission(m) {
+  S.coins += m.reward; S.earned += m.reward;
+  sfx.ach();
+  toast(`✅ ${tr("missionDone")}: <b>${esc(missionText(m))}</b> · +${m.reward} 🪙`);
+  refreshCoins();
+  grantXp(25);
+  setTimeout(() => {
+    const i = S.missions.indexOf(m);
+    if (i >= 0) { S.missions.splice(i, 1, newMission(S.missions.map(x => x.id))); save(); if (currentView === "home") renderHome(); }
+  }, 1800);
+}
+function missionsHTML() {
+  ensureMissions();
+  return `<div class="missions"><div class="mt">🎯 ${tr("missions")}${S.daily.streak > 1 ? `<span class="chip">🔥 ${S.daily.streak}</span>` : ""}</div>
+    ${S.missions.map(m => `<div class="mrow ${m.done ? "done" : ""}"><span>${m.done ? "✅ " : ""}${esc(missionText(m))}</span><span class="mr">${m.prog}/${m.goal} · 🪙${m.reward}</span><div class="mbar"><i style="width:${m.prog / m.goal * 100}%"></i></div></div>`).join("")}</div>`;
+}
+function levelHTML() {
+  return `<div class="lvl"><div class="lvl-top"><b>🆙 ${tr("level")} ${S.level}</b><span class="t">${levelTitle()}</span><span class="x">${S.xp}/${xpNeed(S.level)} XP</span></div>
+    <div class="lvlbar"><i style="width:${S.xp / xpNeed(S.level) * 100}%"></i></div></div>`;
+}
+// A gift for every day you come back; the streak makes it bigger
+function checkDaily() {
+  const today = new Date().toLocaleDateString("en-CA"), yesterday = new Date(Date.now() - 864e5).toLocaleDateString("en-CA");
+  S.daily = S.daily || { last: "", streak: 0 };
+  if (S.daily.last === today) return;
+  S.daily = { last: today, streak: S.daily.last === yesterday ? S.daily.streak + 1 : 1 };
+  const reward = [100, 150, 200, 250, 300, 400, 600][Math.min(S.daily.streak, 7) - 1];
+  S.coins += reward; S.earned += reward; save();
+  if (currentView === "home") renderHome();
+  showModal("🎁", tr("dailyTitle").replace("{d}", S.daily.streak), `+${reward} 🪙<br>${tr("dailyBody")}`, tr("dailyBtn"));
+}
+
+// =========================================================
+//  COIN STORE: PayPal payment + redeem codes
+// =========================================================
+// Prices in shekels. Coins are delivered as one-time codes made with tools/make-codes.py
+const PAYPAL_EMAIL = "yarin9759@gmail.com";
+const COIN_PACKS = [
+  { coins: 1000, price: 5, e: "💰" },
+  { coins: 3000, price: 12, e: "💵" },
+  { coins: 8000, price: 25, e: "🤑", tag: "popular" },
+  { coins: 20000, price: 50, e: "👑", tag: "bestValue" },
+];
+const paypalLink = p => "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&no_shipping=1&currency_code=ILS"
+  + `&business=${encodeURIComponent(PAYPAL_EMAIL)}&amount=${p.price.toFixed(2)}`
+  + `&item_name=${encodeURIComponent(`PrankDialer Tycoon - ${p.coins} coins`)}`;
+function coinStoreHTML() {
+  return `<div class="section-title" style="margin-top:4px">🪙 ${tr("coinsTitle")}</div>
+    ${COIN_PACKS.map((p, i) => `<div class="coin-pack ${p.tag ? "hot" : ""}">${p.tag ? `<span class="tag">${tr(p.tag)}</span>` : ""}
+      <div class="emo">${p.e}</div>
+      <div class="info"><div class="amt">${fmt(p.coins)} 🪙</div><div class="muted" style="font-size:12px">₪${p.price}</div></div>
+      <a class="paypal" href="${esc(paypalLink(p))}" target="_blank" rel="noopener" data-a="paypal" data-i="${i}">${tr("buyPaypal")} · ₪${p.price}</a></div>`).join("")}
+    <div class="section-title">🎟️ ${tr("redeemTitle")}</div>
+    <div class="redeem"><input id="redeemIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PD-XXXX-XXXX-XXXX"><button class="btn" data-a="redeem" style="width:auto;padding:10px 14px">${tr("redeemBtn")}</button></div>
+    <div class="store-note">${tr("storeNote")}</div>`;
+}
+const normCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function redeemCode() {
+  const input = $("#redeemIn"); if (!input) return;
+  const code = normCode(input.value);
+  if (!code) return;
+  if (!window.crypto || !crypto.subtle) { toast(tr("redeemNoCrypto")); return; }
+  const h = await sha256hex(CODE_SALT + code);
+  const coins = CODE_HASHES[h];
+  if (!coins) { sfx.bad(); toast(`❌ ${tr("redeemBad")}`); return; }
+  S.redeemed = S.redeemed || [];
+  if (S.redeemed.includes(h)) { sfx.bad(); toast(`⚠️ ${tr("redeemUsed")}`); return; }
+  S.redeemed.push(h);
+  S.coins += coins; save();
+  input.value = "";
+  sfx.coin();
+  renderShop();
+  showModal("💰", tr("redeemOk"), `+${fmt(coins)} 🪙`, tr("levelBtn"));
+}
+
+// Hashes of valid codes only: the codes themselves stay in your private list.
+// <codes> written by tools/make-codes.py (don't edit by hand)
+const CODE_SALT = "pdt-v1:";
+const CODE_HASHES = {
+  "9cfe6c9ce45e7dcd157cfd60bd269f08c8e436e0ba870f365c7ecc905b142f47": 1000,
+  "9d1322b4669fcac9b0a0c3a73b05fad90e7436bbe9dcb81c1c93c2c79eaa62bd": 1000,
+  "ea4ed4b84a700119caff12fea9a6b1946ebd24283ca178012f40690f8e0dce62": 1000,
+  "ad8e56f8b79dc1590412d1927825ab51ef5fb9ca636bd030a6cbb04eaf846318": 1000,
+  "7bfacc0b344c48d1de4ed384d54f8fab7779386382971c3710f96a75f932439c": 1000,
+  "f5d7ec8097aff66d33dc0434543c12ae15c038436d29b73209bf4854b1bec715": 1000,
+  "e5b4777b29f2a16fad9c10c6f4a3274dd31a25a8e657300b575e48be830310b3": 1000,
+  "a97e4a1df5c88b39330918389740dbdff29198e32ee321313c430e69e15821c6": 1000,
+  "70079e72a17bdcaabc6790b5b3550d7281ed6e81bbc43dfb31e62f3021f187c0": 1000,
+  "915aa4a6e283d570e2d38be200cc4c876c5fc03b4abca8f5dd12dbad5f8c51fd": 1000,
+  "b5b45d1c6450a4da54aa5a19130a92419a6a39722d99b0b19367f2a8090139db": 1000,
+  "3747095131b37c0d2c78d6815016750cc6a1fbcbf9b38c74c00aa70b722385e0": 1000,
+  "1640051b767e642c957d6b2b7706957432b34163dc3d072cb03185f1915719bd": 1000,
+  "0e599eb05b9eb7dda681754e7965568734629faa74aafd0a3260569c70bc84c4": 1000,
+  "6e402eb7ae18abbd7b717d73fe13d61edb67831eaa340f326a6909d637429087": 1000,
+  "7e24d5249c0d3c312b27692a61b92e8d39eea499acc4c2d9526ac165a0865182": 1000,
+  "bd5e9b6f9ea6f310a1e0e4943ed733316df4dcd9117e6f9b47ff6ea047f7d73b": 1000,
+  "bc9ac45201cef1817a1fb9015788ecb0ed89ce70ef291c8214d6361eb6346bb1": 1000,
+  "8dd559760caf9238cadd579bba9be0fc92fda663aa8d8b893f1c10972ae1efdc": 1000,
+  "c5262b594007b70ed7470d4d21eff89dc2789e532677f1704606d087c215c84b": 1000,
+  "525ea4ae732505bbb766db11b10b1ff1897ae8c10dacec221530793c77ee59b1": 1000,
+  "d8a000bea6e0ca0ac62464ad539dcaf35c7f01c1b8211fdbb761513450175353": 1000,
+  "511611bf95c84a61c6db23fdf43fdf02a7f10be9a6a28d793d95edce1b8bae27": 1000,
+  "66686618cfee106d05e78aef82203d6cdee53a7f4d312c7df9def63a79685eb3": 1000,
+  "ca966a8e50d5287b10e233fac846f337118831b2eba00124774e58bf27ca64bf": 1000,
+  "a2c196534f5db8555cab3e7a237d9d9c96cfe086bb7eac7f8708b95864388fc8": 3000,
+  "a0d387056f4c53b4cad6c7afd998ca4841f6eb00aca7bf2c991d46d3542a171b": 3000,
+  "d4954b7a851227d35baeb09abd46323d1949933a405382931e9bc52701ff91bd": 3000,
+  "a8973ecceedd806537a6caec9c5829da736b79e80e076525d882c72972bc6e35": 3000,
+  "923adea49cf841094bce7ebb270bf17df36d34efea8b83c15cbe41eaebee1010": 3000,
+  "1ca9b88e8bb94671fccd3e672c263b62cc985c35b1252c6761db3a78c8b9b80e": 3000,
+  "5a22e1d8a501780f7a475bc0010adafd381ff186b99276a3ec9f5a05b8cce502": 3000,
+  "26df631121f732c50d4b79424a01a0c39d4816293055970e140a5a54f69531eb": 3000,
+  "7c1b2ac57754a7f35ff0ff814c73284445073199e385e5da455d3a6b5125426f": 3000,
+  "2d5f8299b925dccd3afeba143cc308adc8bc0ce9c6b3f50f0c3085d395e76c72": 3000,
+  "6d599acbfe58fe8a42e8079a9a3e2c7180d00ae6641bd7e729642df84166d38e": 3000,
+  "424d2caaf344a955cfd5c53b4125a9e28735c9151e9b177fc79162dc00338cef": 3000,
+  "5ce0033d9f6f13922f6810a297968620c4692f5c38897272488b2f546298df3f": 3000,
+  "c26ab4de86d25dbb0efe2edd16aab9288acb588d9acc33aa0956cff2b207bd9a": 3000,
+  "033be22658c1aa2511185353afef26f518e06ef8e1836cb106db22bcd7186c00": 3000,
+  "3798524098b7a8b0e15fadcf8919af32f07ceaebdc219319c7dfc78e6f15cbe8": 3000,
+  "a5db8f41589ddeb4ec0ac1e097030861c80f8c2b65ff756e678277f069344f46": 3000,
+  "0a80eee7ede3ea262e40892e5d50a9ba0a9f0a919b9a7d8526aadfc281127ada": 3000,
+  "ed25a0ed6d4c725bab4c97c254d3d9938d4582c2204809858e4601df6dc4dd29": 3000,
+  "6b7304489c5cd1a511a3f659405231c43649f7420bdd2861ab2c83ed6adbbe01": 3000,
+  "467f9a8ec3b347f8f94a024bb4652c393cc55fa1fd8af714373dd38c271cda0e": 3000,
+  "3abe96b41602febd922e4fd23e74b85a8fb008276405a044dbf78aea630f63a9": 3000,
+  "1d75a68d1323837b36dd2d8f5833406e54b61cba3fc68019e751921eab90f0af": 3000,
+  "fbc71150897d3de2029bbbc0f4d4cc785122840d3fd00ece369cdffca4c4aed6": 3000,
+  "a4a9e3e9e059ce3d06bed9b18c0b1f8327f3aac17ce69133e84a1729d7fb1576": 3000,
+  "99feab9b802f7613ae2ffbbf3f3dfc891d4426e6a978a15c995c486e8808bedb": 8000,
+  "08cebfc40a6069a6a0cc9e30c992a52c573782ba237b99d253123187cad1c2a8": 8000,
+  "cd65eaa46f221c576381d63d5433a0aa1fb9acdd22f293f3478f4b276ff09470": 8000,
+  "7154caeac00e57f3569fede48766f0da1041625e66dff9a6e0a16afe40f0d4e2": 8000,
+  "4cfba6573f94acec3fc3a7e1e785146c705c13d93ff34a047aa73b02505f51d6": 8000,
+  "cb6c1b809a334c8f56727ca0d5e915c5c6093894b591a58e87048e48cb7f854b": 8000,
+  "316969409a5ba93aceab89e50b194a4ca693a768c558fabefc2e027135647b9e": 8000,
+  "56013114d876f67bb8b1eaf67f3e08feb6aec028ebf5c86845f10e265cba7433": 8000,
+  "5f2f3f1dbe1ac92bd605a79b0ac04206f072ab051ce76471eb58db6fd1ce9e65": 8000,
+  "a9221207e5c452a45f44aa4caa2fafa0a83fb187cfc1aa385e5e60303230934c": 8000,
+  "853338ad571d279baed2cb67a4feaacbabbf486b6ebcf3eb0579b028e6f6edcb": 8000,
+  "0b7e3f852224cc0e43d2434221a37cddef723c882c5275ada9bf11070fc7e2d9": 8000,
+  "2c03782375c693d10842e02732b04fcd7ac850f649238de1d1739750d15d3090": 8000,
+  "24e873003edcc69e7de800694cb1d18155e59a72d4ea667460a7c7b26003af8f": 8000,
+  "c79906407862feb1f31336610dad358b74b3d5f8dfbad64b15b501139a7d68b5": 8000,
+  "e776dceaa445780c826ba170888431382684f702e5150d8bfce18abe12358dae": 8000,
+  "f7a6f2a41dd4961aa6ea1afe9caa2942ed16194f8e8502f5b7f4dbe77979e1f1": 8000,
+  "88741a895d4e641a0f7e26eb07e741d9fbc6677577d1834d974963ad6e11341c": 8000,
+  "bcbc6e518bc892c6a7d511281dcd9473cf42b4fb5a91b2d16f3be15502020ef0": 8000,
+  "a7a8c935d95a569fd1d4041f78fb73089805c634a2b2e8dd7ee945c2e41d37fb": 8000,
+  "a15247d8f7958d0178c3beb66430eed42456ce1a2ce15fb23327ea9816610e77": 8000,
+  "3495b6ebe14979ea3fddee77398cff3ae821f7ca3805aa3324fbb43732ca1801": 8000,
+  "631585ca548613f1762d1833c4c9c0f5015c78f43b130b5ed5e448e4b25383f3": 8000,
+  "339e378d882ea38f55b2bfa658e8857942ac0ee8ac20e778531c5cde78a4f821": 8000,
+  "5633852525a9d76bf6cd5afdab863582eb5f3cc1f36afaa33da066f9772bd3b6": 8000,
+  "4224d3a489a7f6f8e1faa82fd1973e31eaef2670c82c313558d56dd2c905e290": 20000,
+  "14c453f05024de572f81c9c2b60dd563cde624cc50c4f18fae84d6f77957c187": 20000,
+  "3f6e8a544cf1d010b69d1fb97eb370133b48dd5bfa7812fb5a6bd6d7d30e2e7a": 20000,
+  "e3aa8c6c71e629ae19fcce85d89d9ff66a7cc7b1c545c877c9e2db893fe4d0f8": 20000,
+  "6f32f7618cb12a6f5c272c330767597b7ebdfe641f904ad9a6b551390d2e7b98": 20000,
+  "23d58ae127b7d9d62897accca215da5a4dd9195ba373334307b28780dbe6214a": 20000,
+  "dadcdcb3480152683a30fadb10cf4109a306788cda9288befc16dea8e4498a89": 20000,
+  "385ff1f865c4d163deef09707e066bbe294ac585f55ead1f099a939b52d4645f": 20000,
+  "55ab11442ef6c593a46d3c2780d5cc49a77f42c791a7140ee9a38c4c1132a8ff": 20000,
+  "122e6e2c599db679d7c1ffe8d4c316ae9a92b2b6f9cb94b5cc37100ae019eb77": 20000,
+  "c941c20e84a9aa6745ddda76f29a6c3d611bbb802b96a78b0f8d2766c00f4cd2": 20000,
+  "8095f3d8d11c6af5e743725897ce7c9d9b94fa1bbece1efccf22476bf08e4b84": 20000,
+  "e0187f8ad67713e4a339e05684c4fa3a0727ec590c5d4e88ebf27112c2a02505": 20000,
+  "ea9731220aa09ee26aa2348d678caa390d3b7780f5a7b31c5f038aff0fc7b996": 20000,
+  "6a75cce20220d9206b7adfad349f3d1b4f4da3d153b928268008d543713c6cf7": 20000,
+  "1be7848658232a922b94932a65b9f4903826a4f86a46adb1ca123bf8bd690a50": 20000,
+  "3a3932fac98a21ffe599a1ab28a6afbc99e2bc7c4116c4bf390e7a2113393b30": 20000,
+  "b4a15e3fc39a958ba8e13caaad7e04a3d26ee6154dff54c4c0c43902817f5d2a": 20000,
+  "17b335b11c6db9c8afc4f2d8d2c10b34cdd92895622380193eed605e1f70bf3e": 20000,
+  "0c77a8ee7c8776a95b00eef36ec4c5f42c6af2cd625c53a8fcd9ffb9b050df94": 20000,
+  "44770d260339e86ff78049109513b5e2baea44e2f906c67e851efb5f443573a4": 20000,
+  "eabba0ae0e59216e2d1011d38ac30fbb9a4a18c1f6ee0733b8124f577a73a1dc": 20000,
+  "7d18adfa7f139404dd8e00c164d16d9910d922ea6e864badea1b35beb6d91596": 20000,
+  "f754c049ca3b88e46d766990c7290de7e3a8f87d98a1f62d2707d7ad9bdbd47b": 20000,
+  "347c8bd42a14cc704b48b9a72abfb7e981daca3df305415ca3aa37169f129ebd": 20000,
+};
+// </codes>
+
+// iPhone: install hint (Safari, not yet on the home screen) + offline support
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const IS_STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+function installHintHTML() {
+  return IS_IOS && !IS_STANDALONE && !S.hideInstall
+    ? `<div class="install-hint">📲 <span>${tr("installHint")}</span><button class="x" data-a="hideInstall">✕</button></div>` : "";
+}
+if ("serviceWorker" in navigator && /^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href)) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 
 go("home");
+setTimeout(checkDaily, 600);
 </script>
 </body>
 </html>
