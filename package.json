@@ -1,0 +1,22 @@
+{
+  "name": "prankdialer-tycoon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PrankDialer Tycoon: a prank-call comedy game (web + iPhone app)",
+  "scripts": {
+    "build": "node tools/build-www.js",
+    "ios": "npm run build && npx cap sync ios && npx cap open ios",
+    "ios:setup": "bash tools/ios-setup.sh"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^7.0.1",
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.5.3",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capgo/native-purchases": "^8.9.6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.5.3"
+  }
+}

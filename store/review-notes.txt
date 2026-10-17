@@ -1,0 +1,25 @@
+Notes for App Review: PrankDialer Tycoon
+
+WHAT THE APP IS
+PrankDialer Tycoon is a comedy game that SIMULATES prank calls with fictional characters. The app never places, connects or records any real phone call or SMS, and it has no access to the phone dialer or contacts. Every "call" is a scripted conversation inside the game, between the player and made-up characters (a pizza shop owner, a school guard, a clinic clerk, etc.). This is stated in the app's How-to-play section and in the description.
+
+HOW TO PLAY (no login needed)
+1. Tap "התחל מתיחה" (Start a prank), pick a caller and a target, tap "חייג עכשיו!" (Call now).
+2. Pick lines from the options, use the background-noise buttons, or hold the mic button and talk. The character reacts and the "rage" meter fills.
+3. "פינת ההפסקה" (Recess Corner) is a separate mini-game: walk around a schoolyard and play slapstick jokes on cartoon characters.
+The language selector is at the top of the screen (English is available).
+
+PERMISSIONS
+- Microphone + Speech Recognition: only while the player holds the "talk" button, so the characters can respond to what they say. Recognition is done by Apple's Speech framework; the app itself never stores or uploads the audio or the text.
+- Notifications (optional): a local daily reminder about the daily gift.
+
+IN-APP PURCHASES
+Four consumable coin packs (com.yarin.prankdialer.coins1000 / 3000 / 8000 / 20000), bought in Shop > Coins (the first tab). Coins unlock extra characters, targets and joke packs that can also be earned by playing. There are no external payment links in the app.
+
+PLAYING WITH FRIENDS (optional)
+Optional, on the "Friends" screen: players add each other by a 6-character friend code or an invite link, then one opens the Recess Corner and the other taps "Join". Devices connect peer-to-peer (WebRTC) via the public PeerJS signaling service. There is no chat and no user-generated text besides a short nickname that only added friends can see; any friend can be removed and blocked with the 🚫 button. To review it you need two devices; everything else works on one device.
+
+PRIVACY
+No accounts, no ads, no analytics, no tracking. Progress is stored on the device. Privacy policy: https://yarin9759-gif.github.io/PrankDialer-Tycoon/privacy.html
+
+Contact: yarin9759@gmail.com

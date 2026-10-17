@@ -1,3 +1,12 @@
 # Redeem-code lists must never be uploaded
 *PRIVATE*
 *.csv
+
+# Build output and installed packages (recreated by tools/ios-setup.sh)
+node_modules/
+www/
+ios/App/Pods/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+.DS_Store

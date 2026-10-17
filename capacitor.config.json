@@ -1,0 +1,14 @@
+{
+  "appId": "com.yarin.prankdialer",
+  "appName": "PrankDialer",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#120a24"
+  },
+  "plugins": {
+    "NativePurchases": {
+      "autoFinishTransactions": true
+    }
+  }
+}
