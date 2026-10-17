@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PrankDialer Tycoon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#120a24; --bg2:#1b0f36; --panel:#22164a; --panel2:#2c1d5e;
+  --pink:#ff3ea5; --cyan:#2de2e6; --yellow:#ffd23f; --green:#5cff8a; --red:#ff4848; --orange:#ff8a3d;
+  --text:#f4ecff; --muted:#a99cc9; --line:#3d2b78;
+  --pixel:"Press Start 2P", monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  background-image:
+    radial-gradient(circle at 20% 10%, #3a1670 0, transparent 40%),
+    radial-gradient(circle at 80% 90%, #0d3a5c 0, transparent 45%),
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size:auto,auto,32px 32px,32px 32px;
+  color:var(--text); font-family:"Rubik",system-ui,sans-serif;
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+}
+button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer}
+
+/* ---------- Phone frame ---------- */
+.phone{
+  position:relative; width:min(410px,100vw); height:min(820px,100dvh);
+  background:linear-gradient(160deg,#2b1b55,#160c30);
+  border:3px solid #4a3596; border-radius:42px; padding:12px;
+  box-shadow:0 0 0 6px #0b0618, 0 0 60px rgba(255,62,165,.35), inset 0 0 30px rgba(0,0,0,.6);
+  display:flex; flex-direction:column;
+}
+.screen-wrap{
+  position:relative; flex:1; border-radius:30px; overflow:hidden;
+  background:var(--bg2); border:2px solid #000; display:flex; flex-direction:column;
+}
+.screen-wrap::after{ /* scanlines */
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:50;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply;
+}
+.statusbar{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 18px 4px; font-size:12px; color:var(--muted); font-family:var(--pixel); font-size:9px;
+  direction:ltr;
+}
+.notch{width:90px;height:18px;background:#000;border-radius:0 0 12px 12px;margin-top:-10px}
+#screen{flex:1; display:flex; flex-direction:column; min-height:0; position:relative}
+@media (max-width:480px){
+  .phone{border-radius:0;border:none;padding:0;box-shadow:none;height:100dvh}
+  .screen-wrap{border-radius:0;border:none}
+}
+
+/* ---------- Generic ---------- */
+.scroll{flex:1; overflow-y:auto; padding:14px 16px 18px; scrollbar-width:thin; scrollbar-color:var(--line) transparent}
+.topbar{display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); background:rgba(0,0,0,.2)}
+.topbar h2{flex:1; font-size:17px; font-weight:800}
+.back{font-size:20px; width:36px; height:36px; border-radius:12px; background:var(--panel)}
+.coins{font-family:var(--pixel); font-size:11px; color:var(--yellow); background:rgba(255,210,63,.12);
+  border:1px solid rgba(255,210,63,.4); padding:7px 10px; border-radius:999px; white-space:nowrap; direction:ltr}
+.btn{
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; padding:14px; border-radius:16px; font-size:17px; font-weight:800;
+  background:var(--panel2); border:2px solid var(--line);
+  transition:transform .08s, filter .15s; box-shadow:0 4px 0 #0b0618;
+}
+.btn:active{transform:translateY(3px); box-shadow:0 1px 0 #0b0618}
+.btn:hover{filter:brightness(1.15)}
+.btn.primary{background:linear-gradient(135deg,var(--pink),#b02cff); border-color:#ff8fd0}
+.btn.go{background:linear-gradient(135deg,#1fc46a,#14a0a0); border-color:var(--green)}
+.btn:disabled{opacity:.45; cursor:not-allowed; filter:grayscale(.6)}
+.section-title{font-size:13px; color:var(--cyan); font-weight:800; margin:14px 0 8px; letter-spacing:.5px}
+.muted{color:var(--muted)}
+.chip{display:inline-flex; align-items:center; gap:3px; font-size:11px; padding:3px 7px; border-radius:999px;
+  background:rgba(255,255,255,.07); border:1px solid var(--line); white-space:nowrap}
+.chip.weak{border-color:rgba(255,72,72,.6); background:rgba(255,72,72,.12)}
+.chip.res{border-color:rgba(45,226,230,.5); background:rgba(45,226,230,.1)}
+
+/* ---------- Home ---------- */
+.home{flex:1; display:flex; flex-direction:column; padding:18px; gap:12px; overflow-y:auto}
+.logo{text-align:center; margin:14px 0 6px}
+.logo .l1{font-family:var(--pixel); font-size:22px; line-height:1.4; color:var(--pink);
+  text-shadow:0 0 8px var(--pink), 3px 3px 0 #000; direction:ltr}
+.logo .l2{font-family:var(--pixel); font-size:16px; color:var(--cyan); text-shadow:0 0 8px var(--cyan), 3px 3px 0 #000; direction:ltr}
+.logo .tag{font-size:13px; color:var(--muted); margin-top:10px}
+.big-phone{font-size:74px; text-align:center; animation:wobble 2.2s ease-in-out infinite; filter:drop-shadow(0 0 16px rgba(255,62,165,.6))}
+@keyframes wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.05)}}
+.stats-row{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
+.toggles{display:flex; gap:8px}
+.toggles .btn{font-size:14px; padding:10px}
+.howto{font-size:13px; line-height:1.6; background:rgba(0,0,0,.25); border:1px dashed var(--line); border-radius:14px; padding:12px}
+.howto b{color:var(--yellow)}
+
+/* ---------- Cards (select/shop) ---------- */
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.card{
+  position:relative; text-align:right; padding:12px; border-radius:16px; background:var(--panel);
+  border:2px solid var(--line); transition:transform .1s, border-color .15s; width:100%;
+}
+.card:hover{transform:translateY(-2px)}
+.card.sel{border-color:var(--pink); box-shadow:0 0 0 3px rgba(255,62,165,.25), 0 0 18px rgba(255,62,165,.35)}
+.card.locked{opacity:.6}
+.card .emo{font-size:34px; line-height:1}
+.card .nm{font-weight:800; font-size:14px; margin-top:6px}
+.card .ds{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.4}
+.card .chips{display:flex; flex-wrap:wrap; gap:4px; margin-top:7px}
+.card .lock{position:absolute; top:8px; left:8px; font-size:10px; font-family:var(--pixel); color:var(--yellow); direction:ltr}
+.vrow{display:flex; gap:12px; align-items:center}
+.vrow .emo{font-size:40px}
+.vrow .info{flex:1; min-width:0}
+.stars{color:var(--yellow); font-size:11px; letter-spacing:1px}
+.sticky-go{padding:12px 16px 16px; border-top:1px solid var(--line); background:rgba(0,0,0,.3)}
+.tabs{display:flex; gap:6px; padding:10px 14px 0; overflow-x:auto}
+.tab{padding:8px 12px; border-radius:12px 12px 0 0; background:var(--panel); font-weight:800; font-size:13px; white-space:nowrap; border:1px solid var(--line); border-bottom:none; color:var(--muted)}
+.tab.on{background:var(--panel2); color:var(--text)}
+.shop-item{display:flex; gap:12px; align-items:center; padding:12px; border-radius:16px; background:var(--panel); border:2px solid var(--line); margin-bottom:10px}
+.shop-item .emo{font-size:34px}
+.shop-item .info{flex:1; min-width:0}
+.buy{padding:9px 12px; border-radius:12px; font-family:var(--pixel); font-size:10px; background:var(--yellow); color:#2a1600; box-shadow:0 3px 0 #8a6a00; white-space:nowrap; direction:ltr}
+.buy:disabled{background:#5a4f7a; color:#bbb; box-shadow:none; cursor:not-allowed}
+.owned{font-size:12px; color:var(--green); font-weight:800}
+.sample{font-size:11.5px; color:var(--cyan); margin-top:4px; font-style:italic}
+
+/* ---------- Call screen ---------- */
+.call-head{display:flex; align-items:center; gap:12px; padding:10px 14px; background:linear-gradient(180deg,rgba(0,0,0,.35),transparent)}
+.avatar{width:58px; height:58px; border-radius:50%; display:grid; place-items:center; font-size:34px;
+  background:radial-gradient(circle,#3d2b78,#1b0f36); border:2px solid var(--cyan); flex-shrink:0; transition:border-color .3s}
+.avatar.ringing{animation:ring .5s ease-in-out infinite}
+@keyframes ring{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+.vname{font-weight:800; font-size:16px}
+.vsub{font-size:12px; color:var(--green)}
+.calltime{margin-inline-start:auto; font-family:var(--pixel); font-size:10px; color:var(--muted); direction:ltr}
+.hang{width:40px; height:40px; border-radius:50%; background:var(--red); font-size:18px; box-shadow:0 0 12px rgba(255,72,72,.6); flex-shrink:0}
+.meters{padding:4px 14px 8px; display:flex; flex-direction:column; gap:6px}
+.meter{display:flex; align-items:center; gap:8px}
+.meter .ml{width:78px; font-size:12px; font-weight:800; white-space:nowrap}
+.meter .ml .face{font-size:18px; vertical-align:middle; display:inline-block; transition:transform .2s}
+.bar{flex:1; height:14px; border-radius:999px; background:rgba(0,0,0,.45); border:1px solid var(--line); overflow:hidden; position:relative}
+.fill{height:100%; width:0; border-radius:999px; transition:width .45s cubic-bezier(.2,1.4,.4,1)}
+.fill.rage{background:linear-gradient(90deg,var(--green),var(--yellow) 50%,var(--orange) 75%,var(--red))}
+[dir=rtl] .fill.rage{background:linear-gradient(270deg,var(--green),var(--yellow) 50%,var(--orange) 75%,var(--red))}
+.fill.sus{background:repeating-linear-gradient(45deg,#4aa3ff 0 8px,#2d6fd1 8px 16px)}
+.pct{font-family:var(--pixel); font-size:9px; width:34px; text-align:center; direction:ltr}
+.weakline{display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11px; color:var(--muted)}
+
+.chat{flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px; min-height:0;
+  background:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.3))}
+.bub{max-width:84%; padding:9px 12px; border-radius:16px; font-size:14px; line-height:1.45; animation:pop .25s ease-out; word-wrap:break-word}
+.bub.v{align-self:flex-start; background:#3a2a74; border-start-start-radius:4px}
+.bub.me{align-self:flex-end; background:linear-gradient(135deg,var(--pink),#b02cff); border-start-end-radius:4px}
+.bub.sys{align-self:center; background:none; color:var(--yellow); font-family:var(--pixel); font-size:9px; text-align:center; line-height:1.7; padding:4px; direction:ltr}
+.bub.sys.he{font-family:inherit; font-size:12px; direction:rtl}
+.bub.v.angry{background:#7a1f3d; border:1px solid var(--red)}
+.bub .who{font-size:10px; color:rgba(255,255,255,.65); margin-bottom:2px; font-weight:800}
+.typing{display:flex; gap:4px}
+.typing i{width:7px; height:7px; border-radius:50%; background:var(--muted); animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+
+.dialer{font-family:var(--pixel); font-size:18px; text-align:center; padding:26px 0 10px; color:var(--cyan); text-shadow:0 0 10px var(--cyan); direction:ltr; min-height:70px}
+.dialer .cur{animation:blink 1s infinite}
+
+.controls{padding:8px 12px 12px; border-top:1px solid var(--line); background:rgba(0,0,0,.3)}
+.hourglass{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+.hourglass .hg{font-size:18px; display:inline-block; animation:flip 2s ease-in-out infinite}
+@keyframes flip{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+.tbar{flex:1; height:10px; border-radius:999px; background:rgba(0,0,0,.5); overflow:hidden; border:1px solid var(--line)}
+#timeFill{height:100%; width:100%; background:var(--cyan); border-radius:999px}
+#timeFill.low{background:var(--red); animation:blink .4s infinite}
+#timeTxt{font-family:var(--pixel); font-size:10px; width:30px; text-align:center; direction:ltr}
+.combo{font-family:var(--pixel); font-size:10px; color:var(--orange); min-width:70px; text-align:center; direction:ltr}
+.opts{display:flex; flex-direction:column; gap:7px; min-height:150px}
+.opt{display:flex; align-items:flex-start; gap:8px; text-align:right; padding:10px 11px; border-radius:14px;
+  background:var(--panel2); border:2px solid var(--line); font-size:13.5px; line-height:1.4; animation:pop .2s ease-out both; box-shadow:0 3px 0 #0b0618}
+.opt:hover{border-color:var(--cyan)}
+.opt:active{transform:translateY(2px); box-shadow:none}
+.opt .k{font-family:var(--pixel); font-size:9px; background:#000; color:var(--yellow); border-radius:6px; padding:4px 5px; flex-shrink:0; margin-top:1px}
+.opt .c{font-size:16px; flex-shrink:0}
+.opt:nth-child(2){animation-delay:.05s}.opt:nth-child(3){animation-delay:.1s}
+.waiting{display:grid; place-items:center; min-height:150px; color:var(--muted); font-size:13px}
+
+/* ---------- FX ---------- */
+.shake{animation:shake .45s}
+.shake-big{animation:shake .25s 4}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-7px,3px) rotate(-1deg)}40%{transform:translate(6px,-4px) rotate(1deg)}60%{transform:translate(-5px,-2px)}80%{transform:translate(4px,4px)}}
+.flash{position:absolute; inset:0; background:var(--red); opacity:0; pointer-events:none; z-index:40; animation:flash .5s}
+@keyframes flash{0%{opacity:.55}100%{opacity:0}}
+.float{position:absolute; z-index:45; pointer-events:none; font-family:var(--pixel); font-size:12px; color:var(--red); text-shadow:2px 2px 0 #000; white-space:nowrap; animation:floatUp 1.4s ease-out forwards; direction:ltr}
+.float.he{font-family:"Rubik"; font-weight:800; font-size:16px}
+.float.good{color:var(--yellow)}
+.float.cold{color:#7fc4ff}
+@keyframes floatUp{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{transform:translate(-50%,-10px) scale(1.15);opacity:1}100%{transform:translate(-50%,-90px) scale(1);opacity:0}}
+.burst{position:absolute; z-index:44; pointer-events:none; font-size:26px; animation:burst 1.2s ease-out forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.3) rotate(var(--r));opacity:0}}
+
+/* ---------- Result ---------- */
+.result{flex:1; overflow-y:auto; padding:22px 18px; display:flex; flex-direction:column; gap:12px; text-align:center}
+.result .big{font-size:80px; animation:pop .5s}
+.result h1{font-size:24px; font-weight:800}
+.result h1.win{color:var(--yellow); text-shadow:0 0 14px rgba(255,210,63,.6)}
+.result h1.lose{color:#7fc4ff}
+.statbox{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px; text-align:right; font-size:14px; line-height:1.9}
+.statbox .r{display:flex; justify-content:space-between}
+.earn{font-family:var(--pixel); font-size:20px; color:var(--yellow); text-shadow:0 0 12px rgba(255,210,63,.6); direction:ltr}
+.quote{font-style:italic; color:var(--muted); font-size:13px}
+
+/* ---------- Achievements ---------- */
+.ach{display:flex; gap:12px; align-items:center; padding:12px; border-radius:16px; background:var(--panel); border:2px solid var(--line); margin-bottom:9px}
+.ach.off{opacity:.45; filter:grayscale(1)}
+.ach .emo{font-size:30px}
+.ach .nm{font-weight:800; font-size:14px}
+.ach .ds{font-size:12px; color:var(--muted)}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:100; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:min(380px,92vw)}
+.toast{background:#000; border:2px solid var(--yellow); color:var(--text); border-radius:14px; padding:10px 14px; font-size:14px; box-shadow:0 0 20px rgba(255,210,63,.4); animation:toast 3.2s forwards; width:100%; text-align:center}
+.toast b{color:var(--yellow)}
+@keyframes toast{0%{transform:translateY(-30px);opacity:0}10%,85%{transform:none;opacity:1}100%{transform:translateY(-20px);opacity:0}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="screen-wrap" id="wrap">
+    <div class="statusbar"><span id="clock">12:00</span><span class="notch"></span><span>📶 4G 🔋</span></div>
+    <div id="screen"></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   PrankDialer Tycoon — משחק מתיחות טלפוניות
+   ========================================================= */
+
+// ---------- Utils ----------
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => n.toLocaleString("en-US");
+
+// ---------- Content: categories ----------
+const CATS = {
+  pets:    { e: "🐾", n: "חיות" },
+  car:     { e: "🚗", n: "רכב" },
+  weird:   { e: "🤔", n: "שאלות הזויות" },
+  service: { e: "📦", n: "תלונות" },
+  tech:    { e: "💻", n: "טכנולוגיה" },
+  food:    { e: "🍕", n: "אוכל" },
+  noise:   { e: "🔊", n: "רעש" },
+};
+const REAL_CATS = Object.keys(CATS);
+
+// ---------- Content: caller personas ----------
+const PERSONAS = {
+  grandpa: { e: "👴", n: "סבא שמואל הזועם", d: "צועק כאילו כולם חירשים. מבטא של פעם.", cost: 0,
+    mult: { weird: 1.3, tech: 1.25 }, sus: 1, voice: { pitch: .5, rate: .85 },
+    tics: [" ...בזמני לא היה דבר כזה!", " שמע לי, ילד!", " ...איפה המשקפיים שלי?!", " מה? דבר בקול!"] },
+  nir: { e: "🤪", n: "ניר המוזר", d: "מדבר לאט, לועס משהו, חושב שהוא פילוסוף.", cost: 0,
+    mult: { pets: 1.3, food: 1.25 }, sus: 1, voice: { pitch: 1.6, rate: 1.15 },
+    tics: [" אחי... אחי.", " ...וואלה, חשבתי על זה במקלחת.", " *לועס משהו*", " זה עמוק, אה?"] },
+  boss: { e: "😤", n: "הבוס הקשוח", d: "מדבר רק בפקודות. אף פעם לא אומר תודה.", cost: 300,
+    mult: { service: 1.4, car: 1.25 }, sus: 1, voice: { pitch: .8, rate: 1.2 },
+    tics: [" זה לא מקובל עליי!", " יש לך עד סוף היום!", " אני רוצה את זה על השולחן שלי!", " תרשום!"] },
+  robot: { e: "🤖", n: "רובוט טלמרקטינג", d: "קול מתכתי. קשה לחשוד במכונה. (חשד -25%)", cost: 650,
+    mult: { tech: 1.5, service: 1.2 }, sus: .75, voice: { pitch: .1, rate: .9 },
+    tics: [" ביפ-בופ.", " [שגיאה 404: נימוס]", " הקש 1 לעצבים.", " *רעשי מודם*"] },
+  alien: { e: "👽", n: "גלורפ החייזר", d: "לא מבין כלום מכדור הארץ. הכל עובד עליו טוב יותר. (×1.25 לכל)", cost: 1400,
+    mult: {}, base: 1.25, sus: .9, voice: { pitch: 2, rate: 1.4 },
+    tics: [" ...בכוכב שלי זה מנומס.", " גלורפ.", " *צלילי חללית*", " אנוש יקר."] },
+};
+
+// ---------- Content: victims ----------
+const VICTIMS = {
+  avi: { e: "🍕", n: "אבי מהפיצרייה", tag: "בעל עסק עצבני", cost: 0, stars: 1, reward: 100, timer: 7, tough: 1, para: 1,
+    weak: { food: 1.6, service: 1.4 }, res: { weird: .6 },
+    greet: ["פיצה אבי, מה אתה רוצה?! יש לי תור של ארבעים איש!", "כן?! פיצה אבי! דבר מהר, התנור בוער!"],
+    low: ["מה?! אתה רוצה להזמין או לא?", "אחי, אין לי זמן לזה, דבר מהר!", "...מה אמרת? יש פה רעש של תנור.", "זה הזמנה או הרצאה?"],
+    mid: ["אתה צוחק עליי?! יש לי פה פיצות נשרפות!", "תקשיב טוב, אני אמצא אותך!", "אוי, הלחץ דם שלי... יוסי, תביא לי מים!", "אתה יודע כמה עולה דקה שלי?!"],
+    high: ["אני! הולך! להתפוצץ! עליך!", "*זורק מגש* אתה יודע כמה זה עלה לי?!", "יוסי! תחזיק את התנור, אני הורג מישהו!", "הגבינה! נמסה! מרוב! עצבים!"],
+    sus: ["רגע... זה אתה, מושיקו מהשווארמה ממול?", "חח, יפה מאוד. מתיחה, אה?", "אני מקליט את השיחה הזאת, דרך אגב."],
+    timeout: ["הלו?! אתה שם?! אני סוגר!", "שקט? אתה מבזבז לי את המשמרת!"],
+    explode: ["[RAGE NOISES] אתה מושעה לכל החיים מכל הפיצריות בארץ!!! *טריקה*", "אאאאא!!! אני סוגר את המקום והולך לגדל זיתים!!! *טריקה*"],
+    caught: ["חה. ידעתי. תמסור ד״ש לאמא שלך, ילד. *מנתק בנחת*"] },
+  tzipi: { e: "👵", n: "דודה ציפי", tag: "לא מבינה טכנולוגיה", cost: 0, stars: 1, reward: 100, timer: 8, tough: 1.1, para: .7,
+    weak: { tech: 1.7, pets: 1.3 }, res: { car: .6 },
+    greet: ["הלו? הלו?? מי זה? זה מהבנק? אני לא נותנת את הקוד!", "כן, חמוד? מי זה? הטלפון הזה עושה לי רעשים."],
+    low: ["מה? חמוד, דבר לאט, אני לא שומעת טוב.", "רגע, אני צריכה להרכיב משקפיים בשביל לשמוע.", "זה הנכד שלי? אבי׳לה, זה אתה?"],
+    mid: ["מה זאת אומרת?! אני לחצתי רק על הכפתור הירוק!", "אוי ואבוי, אני מתקשרת לבן שלי שיסדר את זה!", "אתה מבלבל אותי! הטאבלט שלי מהבהב!"],
+    high: ["*מנופפת בטלפון* זה לא בסדר מה שאתה עושה!!", "אני הולכת להתלונן ב׳פייסבוק׳ שלי! יש לי 14 חברים!", "המדיח כלים צפצף! זה בגללך?! זה בגללך!!"],
+    sus: ["רגע... ראיתי את זה בטלוויזיה, זה מתיחות!", "אבי׳לה, זה אתה עושה קולות? אני אספר לאמא שלך!", "הבן שלי אמר לי לא לדבר עם אנשים כמוך."],
+    timeout: ["הלו? נעלמת? זה הקליטה הזאת...", "חמוד? אתה שם? אני שומעת רק רשרושים."],
+    explode: ["[צרחה תת-קולית] אני זורקת את הטלפון הזה למרק!!! *פלאש*", "זהו!!! אני חוזרת לטלפון עם חוגה!!! *טריקה עם חוגה*"],
+    caught: ["אוי, איזה מצחיק אתה. רוצה עוגיות? לא? אז ביי. *מנתקת*"] },
+  moti: { e: "🧔", n: "מוטי השכן", tag: "שכן תמהוני ופרנואיד", cost: 250, stars: 2, reward: 170, timer: 7, tough: .9, para: 1,
+    weak: { noise: 1.7, weird: 1.3 }, res: { tech: .6 },
+    greet: ["מי זה לעזאזל?! עכשיו שלוש בלילה! אני באמצע לגדל עגבניות!", "איך השגת את המספר הזה?! הוא רשום על שם החתול שלי!"],
+    low: ["מה אתה רוצה ממני? אני עסוק עם הקקטוסים.", "אני מזהיר אותך, יש לי שבע מצלמות בחדר מדרגות.", "דבר מהר, הכספת שלי מתחממת."],
+    mid: ["זה אתה ששם את הנעל ליד הדלת שלי?! זה אתה!", "אני כותב את זה במחברת. המחברת זוכרת הכל!", "אני מרגיש את התדרים שלך דרך הטלפון!"],
+    high: ["אני קורא לוועד הבית!!! לכל הוועד!!!", "*דופק על הקיר עם מטאטא* אתה שומע את זה?! זה בשבילך!", "אני אגלגל אותך בנייר כסף ואשלח לחלל!!"],
+    sus: ["רגע... זה הקול של הבן של הלוי מקומה 2!", "אני יודע מה זה. ניסוי של הממשלה. לא עובד עליי.", "ההקלטה הזאת הולכת לארכיון שלי. חחח."],
+    timeout: ["...אתה עדיין שם? אני שומע אותך נושם. תפסיק לנשום!", "שקט? שקט זה הכי חשוד."],
+    explode: ["[RAGE NOISES] אני עובר דירה!!! לירח!!! *טריקה + נביחות מרחוק*", "אאאאאאא!!! העגבניות נבלו בגללך!!! *טריקה*"],
+    caught: ["חה! ידעתי. המצלמה בחדר מדרגות ראתה אותך מחייג. *ניתוק*"] },
+  ronit: { e: "🎧", n: "רונית משירות לקוחות", tag: "סבלנית בצורה מפחידה", cost: 550, stars: 3, reward: 280, timer: 6, tough: .72, para: 1.1,
+    weak: { service: 1.5, weird: 1.4 }, res: { tech: .5 },
+    greet: ["שלום, הגעת לשירות הלקוחות של ׳נטפון׳, שמי רונית, איך אוכל לעזור לך היום? 😊"],
+    low: ["בהחלט, אני מבינה. רק רגע, אני בודקת במערכת.", "אני מצטערת על אי הנוחות. תוכל לחזור על הבקשה?", "השיחה מוקלטת לשיפור השירות. כן?"],
+    mid: ["אדוני... אני... מבינה. אני מבינה. אני מבינה.", "*נשימה עמוקה* בוא ננסה מחדש. מה תעודת הזהות שלך?", "אני אעביר אותך למחלקה המתאימה. אין מחלקה מתאימה."],
+    high: ["אני עובדת פה 11 שנה!!! 11!!! אף אחד לא שאל אותי שאלה כזאת!!", "המערכת קרסה! המנהלת בוכה! אני בוכה!", "אני מורידה את האוזניות! אני! מורידה! אותן!"],
+    sus: ["אדוני, אני רואה שזו השיחה ה-37 שלך היום. 😊", "אני מעבירה אותך למחלקת מתיחות. אה, היא לא קיימת. אז ביי?", "כן, כן. גם אתמול התקשר מישהו עם אותה בדיחה."],
+    timeout: ["אדוני? אתה איתי? אחרי 10 שניות השיחה תנותק.", "אני ממתינה בסבלנות. 😊 סבלנות. 😊"],
+    explode: ["[RAGE NOISES] אני מתפטרת!!! תשאיר הודעה אחרי הצרחה!!! אאאאא *ביפ*", "זהו!!! ׳נטפון׳ מבוטלת!!! כל המדינה מנותקת!!! *טריקה*"],
+    caught: ["תודה שפנית לשירות הלקוחות. נשמח אם תדרג את המתיחה שלך: 2 מתוך 10. 😊 *ניתוק*"] },
+  gal: { e: "💪", n: "גל המאמן", tag: "מאמן כושר צעקן", cost: 900, stars: 3, reward: 360, timer: 6, tough: .75, para: 1,
+    weak: { food: 1.5, car: 1.4 }, res: { weird: .6 },
+    greet: ["יאללה, מי זה?! אני באמצע סט של 400 שכיבות סמיכה!"],
+    low: ["דבר מהר, הדופק שלי יורד!", "אחי, יש לך עשר שניות. תשע. שמונה.", "אתה אוכל חלבון? לא? אז למה אתה מדבר איתי?"],
+    mid: ["אתה מפריע לשרירים שלי לגדול!!", "עוד משפט אחד כזה ואני עושה עליך סקוואט!", "אני מזיע מעצבים, וזה לא נחשב אימון!"],
+    high: ["אאאאא!!! הרמתי את המקרר מרוב עצבים!!!", "אני רץ אליך עכשיו! 42 קילומטר! אני אגיע!", "*משקולת נשברת* תראה מה עשית למשקולת שלי!!"],
+    sus: ["רגע, זה אתה, דני מחדר הכושר? תחזיר לי את המגבת!", "חחח, פחות מתיחות, יותר מתיחות. הבנת? של שרירים.", "אתה נשמע כמו מישהו שמדלג על יום רגליים."],
+    timeout: ["הלו?! מנוחה בין סטים זה לא בשבילך!", "שקט? גם הבטן שלך שקטה? כי אין שם קוביות!"],
+    explode: ["[RAGE NOISES] אני מוחץ את הטלפון בכף יד אחת!!! *קראנץ׳*", "יאאאאאאאא!!! *זורק קטלבל דרך החלון* *טריקה*"],
+    caught: ["מתיחה? אחי, המתיחה היחידה פה זה לפני אימון. ביי. *ניתוק*"] },
+  stern: { e: "🧠", n: "ד״ר שטרן", tag: "פסיכולוג רגוע (בוס סופי)", cost: 1600, stars: 5, reward: 650, timer: 5, tough: .6, para: 1.4,
+    weak: { pets: 1.5, noise: 1.4 }, res: { weird: .4 },
+    greet: ["שלום. כאן ד״ר שטרן. אני שומע שאתה מתקשר. איך זה גורם לך להרגיש?"],
+    low: ["מעניין. ומה אתה חושב שזה אומר עליך?", "אני מקשיב. קח את הזמן שלך.", "אני רושם את זה. *שרבוט*"],
+    mid: ["אה... זה... רגע, אני צריך לנשום כמו שאני מלמד.", "אני מרגיש... דבר שאסור לי להרגיש.", "*עיפרון נשבר* זה בסדר. עפרונות נשברים. גם אנשים."],
+    high: ["אני לא בסדר!!! אני לא בסדר בכלל!!!", "זרקתי את הספה! את ספת הטיפולים! על הרצפה!", "אמא שלי תמיד אמרה שאני אגמור ככה!!!"],
+    sus: ["אני מזהה כאן דפוס של חיפוש תשומת לב. נדבר על זה בפגישה הבאה.", "זו מתיחה, נכון? זה בסדר. כולנו היינו פעם ילדים.", "300 שקל לשעה, אדוני. השעון רץ."],
+    timeout: ["השקט שלך מדבר בעד עצמו.", "אני מכבד את השתיקה. אבל היא עולה לך כסף."],
+    explode: ["[RAGE NOISES] אני מוותר על המקצוע!!! אני הולך לגדל עזים!!! *טריקה*", "אאאאאאאאאא!!! *תולש את התעודה מהקיר* *טריקה*"],
+    caught: ["הפגישה שלנו הסתיימה. תשלם במזכירות. *ניתוק רגוע ומעצבן*"] },
+};
+
+// ---------- Content: line packs ----------
+const PACKS = {
+  basic: { e: "📞", n: "ערכת המתחיל", d: "המשפטים הבסיסיים לכל מתיחה.", cost: 0, lines: [
+    ["service", 14, "שלום, אני מתקשר בקשר לתלונה שהגשתם נגדי. על זה שהגשתי תלונה."],
+    ["service", 15, "הזמנתי ממך משהו לפני 7 שנים ועוד לא הגיע. מה, הוא בדרך?"],
+    ["service", 16, "אני רוצה לדבר עם המנהל של המנהל של המנהל שלך."],
+    ["service", 13, "תוכל לשים אותי בהמתנה? אני ממש אוהב את המוזיקה."],
+    ["service", 15, "קיבלתי ממך קבלה, ואני רוצה להחזיר אותה."],
+    ["food", 16, "אפשר להזמין פיצה בלי בצק, בלי רוטב ובלי גבינה? רק את הקופסה."],
+    ["food", 14, "אני רוצה פיצה משולשת. לא משולשים. פיצה אחת. משולשת."],
+    ["food", 15, "התוספות שלי: בננה, חרדל ומעט אכזבה."],
+    ["food", 13, "יש לכם חומוס בלי חומוס?"],
+    ["tech", 16, "שלום, כאן מהאינטרנט. האינטרנט שלך נגמר, צריך להטעין אותו."],
+    ["tech", 15, "לחצת על ׳מחק את העולם׳? כי משהו פה נמחק."],
+    ["tech", 14, "תבדוק בבקשה אם המחשב שלך דולק. עכשיו תבדוק אם הוא קר. אוי לא."],
+    ["tech", 15, "הסיסמה שלך היא 1234? גם שלי! איזה קטע, אנחנו תאומים!"],
+    ["noise", 16, "שלום, אני השכן מלמטה. אתה הולך חזק מדי. גם כשאתה יושב."],
+    ["noise", 15, "תוכל לנשום יותר בשקט? אני שומע את זה דרך הקיר."],
+    ["noise", 17, "אני מתאמן על החצוצרה שלי בשלוש בלילה, רציתי לשאול אם יש לך בקשות."],
+    ["pets", 13, "הכלב שלי אכל את שיעורי הבית שלך. אתה יכול לבוא לקחת אותם?"],
+    ["car", 13, "האוטו שלי חונה אצלך בחלום. תזיז אותו?"],
+    ["weird", 13, "אם עץ נופל ביער ואף אחד לא שומע... זה אתה נפלת?"],
+  ]},
+  pets: { e: "🐾", n: "חיות מחמד דמיוניות", d: "דרקונים, חתולים שקופים וג׳ירפות במעלית.", cost: 200, lines: [
+    ["pets", 20, "הדרקון שלי התקרר. יש לך שמיכה בגודל 40 מטר?"],
+    ["pets", 21, "החתול השקוף שלי ברח אליך הביתה. אתה רואה אותו? בטח שלא, הוא שקוף!"],
+    ["pets", 20, "מצאתי את הדג שלך בחדר שלי. הוא אומר שאתה לא מאכיל אותו רגשית."],
+    ["pets", 19, "אני מחפש בייביסיטר לחד-הקרן שלי. הוא אוכל רק קשתות."],
+    ["pets", 22, "התוכי שלי למד את המספר שלך בעל פה ומתקשר אליך כל לילה. סליחה מראש."],
+    ["pets", 21, "הג׳ירפה שלי תקועה במעלית שלך. תוכל לפתוח רק את החלק של הראש?"],
+    ["pets", 18, "הקיפוד שלי רוצה להתחבק איתך. זה עולה 50 שקל."],
+    ["pets", 20, "הנחש שלי בלע את השלט של הטלוויזיה. עכשיו כשהוא מתהפך זה מחליף ערוץ אצלך."],
+  ]},
+  car: { e: "🚗", n: "בעיות מוזרות ברכב", d: "מכוניות עם רגשות, דלק בטעם תות ו-וויז מרושע.", cost: 350, lines: [
+    ["car", 19, "המכונית שלי מנגנת רק שירים של שנות ה-80. איך מחליפים לג׳אז?"],
+    ["car", 22, "חניתי על הרכב שלך. לא ליד. עליו."],
+    ["car", 20, "ההגה שלי עונה לי בחזרה. הוא אומר שאתה חייב לו כסף."],
+    ["car", 20, "שמתי במכונית דלק בטעם תות. עכשיו היא לא מסכימה לחזור לרגיל."],
+    ["car", 21, "המוסכניק אמר שהגלגל הרביעי שלי בכלל לא שלי. אולי הוא שלך?"],
+    ["car", 22, "הוויז אמר לי לנסוע אליך הביתה ולהגיד ׳הגעתי׳. הגעתי."],
+    ["car", 19, "הרכב שלי מתבייש לצאת מהחניה. תוכל לדבר איתו?"],
+    ["car", 21, "האזעקה שלי מזייפת. אתה יכול לבוא לשיר לה את התו הנכון?"],
+  ]},
+  weird: { e: "🤔", n: "שאלות חסרות פשר", d: "שאלות פילוסופיות שישברו כל מוח.", cost: 500, lines: [
+    ["weird", 20, "אם תאכל את עצמך, תהיה פי שניים גדול או שתיעלם?"],
+    ["weird", 19, "למה קוראים לזה ׳בניין׳ אם הוא כבר בנוי?"],
+    ["weird", 21, "אתה יודע מה השעה? לא עכשיו. בכללי."],
+    ["weird", 22, "מה ההבדל בין ברווז? ...תחשוב על זה. אני אחכה."],
+    ["weird", 20, "אם יום שלישי היה צבע, למה הוא כל כך בטוח בעצמו?"],
+    ["weird", 18, "כמה חלונות יש בעולם? אל תספור, תנחש."],
+    ["weird", 19, "מה היית עושה אם היית שוקולד? אני לא שופט."],
+    ["weird", 21, "איך אתה יודע שאתה לא סתם קול שמישהו שומע בטלפון?"],
+  ]},
+  hell: { e: "🔥", n: "שירות לקוחות מהגיהנום", d: "תלונות, ראוטרים בפאניקה ושכנים מסתוריים.", cost: 750, lines: [
+    ["service", 21, "אני מתקשר לבטל את המנוי שלי. לא, לא אצלכם. סתם, כללי."],
+    ["service", 20, "הכפתור ׳צור קשר׳ שלכם יצר איתי קשר. עכשיו אנחנו ביחד. מזל טוב."],
+    ["service", 22, "אני רוצה לקבוע תור כדי לקבוע תור."],
+    ["service", 21, "הזמנתי ׳חבילת גלישה׳ וקיבלתי גלשן. למי מחזירים?"],
+    ["tech", 22, "הראוטר שלי מהבהב בקוד מורס. הוא אומר ׳הצילו׳."],
+    ["tech", 21, "כתבתם ׳כבה והדלק׳. כיביתי את עצמי. אני חוזר עכשיו."],
+    ["tech", 20, "מה הסיסמה של הוויי-פיי שלי? אתה לא יודע? אז מה אתם עושים כל היום?!"],
+    ["food", 21, "הפיצה הגיעה עם תוספת של מישהו אחר. הוא עדיין פה. מה לעשות איתו?"],
+    ["food", 20, "אני רוצה להזמין את אותה ארוחה כמו בפעם הבאה."],
+    ["noise", 21, "תקשיב לרעש הזה... *דפיקות מסתוריות* ...זה מגיע מהקיר שלך?"],
+    ["noise", 22, "אני מארגן מסיבת תופים מתחת לחלון שלך. איזה שעה נוח לך? 4 בבוקר?"],
+  ]},
+};
+
+// Classic, lame prank lines — they always flop and raise suspicion
+const TRAPS = [
+  "המקרר שלך רץ? אז כדאי שתתפוס אותו! חחח",
+  "יש לך את הנסיך אלברט בפחית?",
+  "זה... אה... מי זה?",
+  "אהמ. אני מתקשר מהטלוויזיה. אה... זכית במשהו. כנראה.",
+  "בוו! הפחדתי אותך?",
+  "שלום, זאת מתיחה. אופס, לא הייתי אמור להגיד את זה.",
+  "טוק טוק! ...אני לא זוכר את ההמשך.",
+  "*צוחק לתוך השפופרת* סליחה, סליחה... *ממשיך לצחוק*",
+  "המים אצלך זורמים? אז תסגור את הברז! חחחח",
+  "אה... אני... בוא נתחיל מההתחלה.",
+];
+
+// ---------- Upgrades ----------
+const UPGRADES = {
+  timer:  { e: "⏳", n: "שעון חול גדול", d: "+1 שנייה לכל תור.", costs: [400, 900] },
+  voice:  { e: "🎙️", n: "משנה קול פרו", d: "החשד עולה לאט יותר (-15%).", costs: [600] },
+  tycoon: { e: "💼", n: "חוזה טייקון", d: "+25% מטבעות מכל מתיחה מוצלחת.", costs: [1000, 2500] },
+};
+
+// ---------- Achievements ----------
+const ACHS = [
+  { id: "first",   e: "🎉", n: "מתיחה ראשונה", d: "הוצא קורבן מדעתו בפעם הראשונה." },
+  { id: "caught",  e: "🕵️", n: "נתפסת על חם", d: "הקורבן גילה שזו מתיחה." },
+  { id: "combo3",  e: "🔥", n: "קומבו לוהט", d: "3 פגיעות קטלניות ברצף." },
+  { id: "combo5",  e: "☄️", n: "בלתי ניתן לעצירה", d: "5 פגיעות קטלניות ברצף." },
+  { id: "perfect", e: "💎", n: "שיחה מושלמת", d: "נצח בלי אף פספוס ובלי שתיקה." },
+  { id: "speedy",  e: "⚡", n: "ידיים מהירות", d: "נצח תוך 4 משפטים או פחות." },
+  { id: "allv",    e: "🌍", n: "אף אחד לא מוגן", d: "הוצא מדעתו כל אחד מהקורבנות." },
+  { id: "doc",     e: "🛋️", n: "הפסיכולוג צריך פסיכולוג", d: "שבור את ד״ר שטרן." },
+  { id: "rich",    e: "💰", n: "טייקון אמיתי", d: "הרווח 3,000 מטבעות בסך הכל." },
+  { id: "collect", e: "🎭", n: "אלף קולות", d: "פתח את כל דמויות המתקשר." },
+  { id: "packs",   e: "📚", n: "ספר הבדיחות", d: "פתח את כל חבילות המשפטים." },
+  { id: "close",   e: "😅", n: "על חוט השערה", d: "נצח כשהחשד מעל 80%." },
+];
+
+const VICTORY_SFX = ["[RAGE NOISES]", "[SCREAMING]", "[BEEP]", "[!@#$%]", "[HEAVY BREATHING]", "[TABLE SLAM]"];
+const KILL_FLOAT = ["💢", "🤬", "🔥", "😡", "💥"];
+const FACES = ["😐", "🙁", "😠", "😡", "🤬", "🤯"];
+
+// ---------- Save ----------
+const KEY = "prankdialer_tycoon_v1";
+const DEFAULT = () => ({
+  coins: 0, earned: 0,
+  personas: ["grandpa", "nir"], victims: ["avi", "tzipi"], packs: ["basic"],
+  upgrades: { timer: 0, voice: 0, tycoon: 0 },
+  ach: [], beaten: [], stats: { calls: 0, wins: 0, bestCombo: 0 },
+  sound: true, tts: false, sel: { persona: "grandpa", victim: "avi" },
+});
+function load() {
+  const d = DEFAULT();
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if (raw) return { ...d, ...raw, upgrades: { ...d.upgrades, ...raw.upgrades }, stats: { ...d.stats, ...raw.stats }, sel: { ...d.sel, ...raw.sel } };
+  } catch (e) {}
+  return d;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+let S = load();
+
+// ---------- Audio (Web Audio synth, no files) ----------
+let AC = null;
+function ac() {
+  if (!S.sound) return null;
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freqs, dur, { type = "sine", vol = .12, delay = 0 } = {}) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + delay, g = c.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + .01);
+  g.gain.setValueAtTime(vol, t + Math.max(.02, dur - .03));
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  g.connect(c.destination);
+  freqs.forEach(f => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + dur + .02); });
+}
+const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], 0: [941, 1336] };
+function rageNoise(dur = .7, vol = .22) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime, len = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 3;
+  bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1900, t + dur * .35); bp.frequency.linearRampToValueAtTime(450, t + dur);
+  const g = c.createGain(); g.gain.value = vol;
+  src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t);
+  // growl
+  const o = c.createOscillator(); o.type = "sawtooth";
+  o.frequency.setValueAtTime(110, t); o.frequency.linearRampToValueAtTime(260, t + dur * .5); o.frequency.linearRampToValueAtTime(80, t + dur);
+  const lfo = c.createOscillator(); lfo.frequency.value = 26; const lg = c.createGain(); lg.gain.value = 45;
+  lfo.connect(lg); lg.connect(o.frequency);
+  const og = c.createGain(); og.gain.setValueAtTime(vol * .45, t); og.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(og); og.connect(c.destination);
+  o.start(t); lfo.start(t); o.stop(t + dur); lfo.stop(t + dur);
+}
+const sfx = {
+  dtmf: d => tone(DTMF[d] || DTMF[0], .09, { vol: .08 }),
+  ring: () => { tone([440, 480], .9, { vol: .07 }); },
+  click: () => tone([900], .04, { type: "square", vol: .04 }),
+  tick: () => tone([1500], .03, { type: "square", vol: .04 }),
+  connect: () => { tone([660], .07, { vol: .08 }); tone([990], .1, { vol: .08, delay: .08 }); },
+  good: () => { tone([523], .07, { type: "square", vol: .05 }); tone([784], .12, { type: "square", vol: .05, delay: .07 }); },
+  ok: () => tone([440], .1, { type: "triangle", vol: .07 }),
+  bad: () => { tone([300], .14, { type: "sawtooth", vol: .05 }); tone([190], .3, { type: "sawtooth", vol: .05, delay: .14 }); },
+  crickets: () => { for (let i = 0; i < 6; i++) tone([4200], .03, { vol: .025, delay: i * .09 + (i > 2 ? .3 : 0) }); },
+  coin: () => [988, 1319, 1568, 2093].forEach((f, i) => tone([f], .09, { type: "square", vol: .045, delay: i * .07 })),
+  busy: () => { for (let i = 0; i < 4; i++) tone([480, 620], .25, { vol: .07, delay: i * .5 }); },
+  slam: () => { rageNoise(.18, .35); tone([70], .2, { type: "square", vol: .15 }); },
+  rage: (big) => rageNoise(big ? 1.3 : .6, big ? .3 : .18),
+  ach: () => [784, 988, 1175, 1568].forEach((f, i) => tone([f], .12, { type: "triangle", vol: .07, delay: i * .09 })),
+};
+
+// ---------- Text to speech (optional, experimental) ----------
+function speak(text, voice) {
+  if (!S.tts || !("speechSynthesis" in window)) return;
+  try {
+    const clean = text.replace(/\*[^*]*\*|\[[^\]]*\]/g, " ").trim(); if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = "he-IL";
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("he"));
+    if (v) u.voice = v;
+    u.pitch = voice.pitch; u.rate = voice.rate;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+
+// ---------- UI helpers ----------
+const screen = $("#screen");
+const wrap = $("#wrap");
+function coinsHTML() { return `<span class="coins">🪙 ${fmt(S.coins)}</span>`; }
+function catChip(c, m, cls) { return `<span class="chip ${cls}">${CATS[c].e} ${CATS[c].n}${m ? ` ×${m}` : ""}</span>`; }
+function toast(html) {
+  const t = document.createElement("div"); t.className = "toast"; t.innerHTML = html;
+  $("#toasts").appendChild(t); setTimeout(() => t.remove(), 3300);
+}
+function floatText(text, { cls = "", x = 50, y = 45 } = {}) {
+  const el = document.createElement("div");
+  el.className = "float " + cls; el.textContent = text;
+  el.style.left = x + "%"; el.style.top = y + "%";
+  wrap.appendChild(el); setTimeout(() => el.remove(), 1500);
+}
+function burst(emojis, n = 14, x = 50, y = 30) {
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div"); el.className = "burst"; el.textContent = rnd(emojis);
+    const a = Math.random() * Math.PI * 2, r = 80 + Math.random() * 140;
+    el.style.left = x + "%"; el.style.top = y + "%";
+    el.style.setProperty("--dx", Math.cos(a) * r + "px"); el.style.setProperty("--dy", Math.sin(a) * r + "px");
+    el.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
+    wrap.appendChild(el); setTimeout(() => el.remove(), 1300);
+  }
+}
+function shake(big) {
+  const p = $("#phone"); p.classList.remove("shake", "shake-big"); void p.offsetWidth;
+  p.classList.add(big ? "shake-big" : "shake");
+}
+function flash() { const f = document.createElement("div"); f.className = "flash"; wrap.appendChild(f); setTimeout(() => f.remove(), 550); }
+setInterval(() => { const d = new Date(); $("#clock").textContent = d.toTimeString().slice(0, 5); }, 1000);
+
+// ---------- Achievements ----------
+function unlockAch(id) {
+  if (S.ach.includes(id)) return null;
+  S.ach.push(id); S.coins += 50; S.earned += 50;
+  const a = ACHS.find(a => a.id === id);
+  setTimeout(() => { sfx.ach(); toast(`${a.e} הישג נפתח: <b>${a.n}</b> · +50 🪙`); }, 300);
+  return a;
+}
+function checkGlobalAchs() {
+  const out = [];
+  const push = id => { const a = unlockAch(id); if (a) out.push(a); };
+  if (S.earned >= 3000) push("rich");
+  if (Object.keys(PERSONAS).every(k => S.personas.includes(k))) push("collect");
+  if (Object.keys(PACKS).every(k => S.packs.includes(k))) push("packs");
+  if (Object.keys(VICTIMS).every(k => S.beaten.includes(k))) push("allv");
+  return out;
+}
+
+// =========================================================
+//  SCREENS
+// =========================================================
+let currentView = "home";
+function go(view, arg) {
+  currentView = view;
+  ({ home: renderHome, select: renderSelect, shop: renderShop, ach: renderAch })[view](arg);
+}
+
+// ---------- Home ----------
+function renderHome() {
+  screen.innerHTML = `
+  <div class="home">
+    <div style="display:flex;justify-content:space-between;align-items:center">${coinsHTML()}<span class="chip">🏆 ${S.ach.length}/${ACHS.length}</span></div>
+    <div class="logo">
+      <div class="l1">PRANKDIALER</div><div class="l2">TYCOON</div>
+      <div class="tag">סימולטור המתיחות הטלפוניות. תחייג. תבלבל. תברח. 📞💢</div>
+    </div>
+    <div class="big-phone">☎️</div>
+    <div class="stats-row">
+      <span class="chip">📞 ${S.stats.calls} שיחות</span>
+      <span class="chip">💥 ${S.stats.wins} פיצוצים</span>
+      <span class="chip">🔥 שיא קומבו ${S.stats.bestCombo}</span>
+    </div>
+    <button class="btn primary" data-a="select">📞 התחל מתיחה</button>
+    <div class="grid">
+      <button class="btn" data-a="shop">🛒 חנות</button>
+      <button class="btn" data-a="ach">🏆 הישגים</button>
+    </div>
+    <div class="toggles">
+      <button class="btn" data-a="sound">${S.sound ? "🔊 צלילים: פועל" : "🔇 צלילים: כבוי"}</button>
+      <button class="btn" data-a="tts">${S.tts ? "🗣️ דיבור: פועל" : "🤐 דיבור: כבוי"}</button>
+    </div>
+    <div class="howto">
+      <b>איך משחקים?</b><br>
+      1. בחר דמות מתקשר וקורבן.<br>
+      2. בכל תור יש לך <b>שעון חול</b> לבחור אחד מ-3 משפטים (מקשים 1/2/3 עובדים).<br>
+      3. כל משפט שייך לקטגוריה (🐾🚗🤔📦💻🍕🔊). פגיעה ב<b>נקודת התורפה</b> של הקורבן = עצבים מטורפים וקומבו!<br>
+      4. משפטים חלשים או שתיקה מעלים את <b>מד החשד</b> 🕵️. הגיע ל-100%? נתפסת.<br>
+      5. זהירות מ<b>קלישאות</b> ישנות. הן מתחפשות לקטגוריה הנכונה 😏<br>
+      6. מד העצבים ב-100% = 💥 הקורבן מתפוצץ ואתה מרוויח מטבעות.
+    </div>
+  </div>`;
+}
+
+// ---------- Select ----------
+function renderSelect() {
+  const sel = S.sel;
+  const pCards = Object.entries(PERSONAS).map(([k, p]) => {
+    const owned = S.personas.includes(k);
+    const mults = Object.entries(p.mult).map(([c, m]) => catChip(c, m, "weak")).join("") || `<span class="chip weak">✨ הכל ×${p.base}</span>`;
+    return `<button class="card ${sel.persona === k ? "sel" : ""} ${owned ? "" : "locked"}" data-a="pick-p" data-k="${k}">
+      ${owned ? "" : `<span class="lock">🔒${fmt(p.cost)}</span>`}
+      <div class="emo">${p.e}</div><div class="nm">${p.n}</div><div class="ds">${p.d}</div>
+      <div class="chips">${mults}</div></button>`;
+  }).join("");
+  const vCards = Object.entries(VICTIMS).map(([k, v]) => {
+    const owned = S.victims.includes(k);
+    const beaten = S.beaten.includes(k);
+    return `<button class="card ${sel.victim === k ? "sel" : ""} ${owned ? "" : "locked"}" data-a="pick-v" data-k="${k}" style="margin-bottom:9px">
+      ${owned ? "" : `<span class="lock">🔒${fmt(v.cost)}</span>`}
+      <div class="vrow"><div class="emo">${v.e}</div><div class="info">
+        <div class="nm">${v.n} ${beaten ? "✅" : ""}</div>
+        <div class="ds">${v.tag} · <span class="stars">${"★".repeat(v.stars)}${"☆".repeat(5 - v.stars)}</span> · 🪙${v.reward} · ⏳${v.timer + S.upgrades.timer}ש׳</div>
+        <div class="chips">${Object.entries(v.weak).map(([c, m]) => catChip(c, m, "weak")).join("")}${Object.entries(v.res).map(([c, m]) => catChip(c, m, "res")).join("")}</div>
+      </div></div></button>`;
+  }).join("");
+  const canGo = S.personas.includes(sel.persona) && S.victims.includes(sel.victim);
+  screen.innerHTML = `
+    <div class="topbar"><button class="back" data-a="home">→</button><h2>הכנה למתיחה</h2>${coinsHTML()}</div>
+    <div class="scroll">
+      <div class="section-title">1 · מי אתה היום? (קול המתקשר)</div>
+      <div class="grid">${pCards}</div>
+      <div class="section-title">2 · בחר קורבן <span class="muted" style="font-weight:400">· אדום = נקודת תורפה, תכלת = חסין</span></div>
+      ${vCards}
+    </div>
+    <div class="sticky-go"><button class="btn go" data-a="dial" ${canGo ? "" : "disabled"}>📞 חייג עכשיו!</button></div>`;
+}
+
+// ---------- Shop ----------
+let shopTab = "personas";
+function renderShop(tab) {
+  if (tab) shopTab = tab;
+  const tabs = [["personas", "🎭 דמויות"], ["victims", "🎯 קורבנות"], ["packs", "📚 משפטים"], ["upgrades", "⚙️ שדרוגים"]];
+  let items = "";
+  const row = (e, n, d, extra, owned, cost, a, k) => `
+    <div class="shop-item"><div class="emo">${e}</div><div class="info"><div class="nm" style="font-weight:800">${n}</div>
+      <div class="ds muted" style="font-size:12px">${d}</div>${extra || ""}</div>
+      ${owned ? `<span class="owned">${owned}</span>` : `<button class="buy" data-a="${a}" data-k="${k}" ${S.coins >= cost ? "" : "disabled"}>🪙${fmt(cost)}</button>`}
+    </div>`;
+  if (shopTab === "personas") items = Object.entries(PERSONAS).map(([k, p]) => row(p.e, p.n, p.d, "", S.personas.includes(k) && "✔ שלך", p.cost, "buy-p", k)).join("");
+  if (shopTab === "victims") items = Object.entries(VICTIMS).map(([k, v]) => row(v.e, v.n, `${v.tag} · פרס 🪙${v.reward}`, `<div class="stars">${"★".repeat(v.stars)}${"☆".repeat(5 - v.stars)}</div>`, S.victims.includes(k) && "✔ פתוח", v.cost, "buy-v", k)).join("");
+  if (shopTab === "packs") items = Object.entries(PACKS).map(([k, p]) => row(p.e, p.n, `${p.d} (${p.lines.length} משפטים)`, `<div class="sample">״${esc(rnd(p.lines)[2])}״</div>`, S.packs.includes(k) && "✔ שלך", p.cost, "buy-k", k)).join("");
+  if (shopTab === "upgrades") items = Object.entries(UPGRADES).map(([k, u]) => {
+    const lvl = S.upgrades[k], max = u.costs.length;
+    return row(u.e, `${u.n} <span class="muted" style="font-size:11px">רמה ${lvl}/${max}</span>`, u.d, "", lvl >= max && "✔ מקסימום", u.costs[lvl], "buy-u", k);
+  }).join("");
+  screen.innerHTML = `
+    <div class="topbar"><button class="back" data-a="home">→</button><h2>🛒 חנות</h2>${coinsHTML()}</div>
+    <div class="tabs">${tabs.map(([k, n]) => `<button class="tab ${shopTab === k ? "on" : ""}" data-a="tab" data-k="${k}">${n}</button>`).join("")}</div>
+    <div class="scroll" style="background:var(--panel2)">${items}</div>`;
+}
+function buy(list, key, cost, after) {
+  if (S.coins < cost) return;
+  S.coins -= cost; list.push(key); after && after(); save();
+  sfx.coin(); checkGlobalAchs(); save(); renderShop();
+}
+
+// ---------- Achievements ----------
+function renderAch() {
+  screen.innerHTML = `
+    <div class="topbar"><button class="back" data-a="home">→</button><h2>🏆 הישגים ${S.ach.length}/${ACHS.length}</h2>${coinsHTML()}</div>
+    <div class="scroll">${ACHS.map(a => `
+      <div class="ach ${S.ach.includes(a.id) ? "" : "off"}"><div class="emo">${a.e}</div><div><div class="nm">${a.n}</div><div class="ds">${a.d}</div></div></div>`).join("")}
+      <p class="muted" style="font-size:12px;text-align:center;margin-top:8px">כל הישג = 50 🪙 בונוס</p>
+    </div>`;
+}
+
+// =========================================================
+//  CALL / GAMEPLAY
+// =========================================================
+let G = null;
+
+function lineEff(line, P, V) {
+  const [cat, pow] = line;
+  const pm = (P.mult[cat] || P.base || 1);
+  const vm = (V.weak[cat] || V.res[cat] || 1);
+  return pow * pm * vm;
+}
+
+function buildOptions() {
+  const P = G.P, V = G.V;
+  let pool = S.packs.flatMap(k => PACKS[k].lines).filter(l => !G.used.has(l[2]));
+  if (pool.length < 4) { G.used.clear(); pool = S.packs.flatMap(k => PACKS[k].lines); }
+  shuffle(pool);
+  const scored = pool.map(l => ({ l, eff: lineEff(l, P, V) })).sort((a, b) => b.eff - a.eff);
+  // one strong option (random among the top few), one random, one trap
+  const topN = scored.slice(0, Math.max(3, Math.ceil(scored.length * .25)));
+  const strong = rnd(topN);
+  const others = scored.filter(s => s !== strong);
+  const mid = rnd(others);
+  const trapText = rnd(TRAPS.filter(t => !G.usedTraps.has(t))) || rnd(TRAPS);
+  G.usedTraps.add(trapText);
+  const weakCats = Object.keys(V.weak);
+  const fakeCat = Math.random() < .6 ? rnd(weakCats) : rnd(REAL_CATS);
+  const opts = [
+    { text: strong.l[2], cat: strong.l[0], eff: strong.eff },
+    { text: mid.l[2], cat: mid.l[0], eff: mid.eff },
+    { text: trapText, cat: fakeCat, eff: 3, trap: true },
+  ];
+  return shuffle(opts);
+}
+
+function addBubble(kind, html, extra = "") {
+  const chat = $("#chat"); if (!chat) return null;
+  const b = document.createElement("div");
+  b.className = `bub ${kind} ${extra}`; b.innerHTML = html;
+  chat.appendChild(b); chat.scrollTop = chat.scrollHeight;
+  return b;
+}
+function victimSays(text, angry) {
+  addBubble("v", `<div class="who">${G.V.e} ${G.V.n}</div>${esc(text)}`, angry ? "angry" : "");
+  speak(text, { pitch: 1, rate: angry ? 1.35 : 1.05 });
+}
+async function victimTyping(ms) {
+  const b = addBubble("v", `<div class="typing"><i></i><i></i><i></i></div>`);
+  await sleep(ms); b && b.remove();
+}
+function sys(text, he) { addBubble("sys", esc(text), he ? "he" : ""); }
+
+function updateMeters() {
+  const r = clamp(G.rage, 0, 100), s = clamp(G.sus, 0, 100);
+  $("#rageFill").style.width = r + "%"; $("#susFill").style.width = s + "%";
+  $("#ragePct").textContent = Math.round(r) + "%"; $("#susPct").textContent = Math.round(s) + "%";
+  const face = $("#face"); face.textContent = FACES[Math.min(5, Math.floor(r / 20))];
+  face.style.transform = `scale(${1 + r / 200})`;
+  $("#vAvatar").style.borderColor = r > 66 ? "var(--red)" : r > 33 ? "var(--orange)" : "var(--cyan)";
+  $("#combo").textContent = G.combo >= 2 ? `🔥 COMBO x${G.combo}` : "";
+}
+
+function renderCallScreen() {
+  const V = G.V, P = G.P;
+  screen.innerHTML = `
+    <div class="call-head">
+      <div class="avatar ringing" id="vAvatar">${V.e}</div>
+      <div><div class="vname">${V.n}</div><div class="vsub" id="callStatus">📵 מספר חסוי · מחייג...</div></div>
+      <div class="calltime" id="callTime">00:00</div>
+      <button class="hang" data-a="hangup" title="נתק">📵</button>
+    </div>
+    <div class="meters">
+      <div class="meter"><span class="ml"><span class="face" id="face">😐</span> עצבים</span><div class="bar"><div class="fill rage" id="rageFill"></div></div><span class="pct" id="ragePct">0%</span></div>
+      <div class="meter"><span class="ml"><span class="face">🕵️</span> חשד</span><div class="bar"><div class="fill sus" id="susFill"></div></div><span class="pct" id="susPct">0%</span></div>
+      <div class="weakline">${P.e} אתה: <b>${P.n}</b> · תורפה: ${Object.keys(V.weak).map(c => CATS[c].e).join(" ")} · חסין: ${Object.keys(V.res).map(c => CATS[c].e).join(" ")}</div>
+    </div>
+    <div class="chat" id="chat"><div class="dialer" id="dialer"><span class="cur">_</span></div></div>
+    <div class="controls">
+      <div class="hourglass"><span class="hg">⏳</span><div class="tbar"><div id="timeFill"></div></div><span id="timeTxt">--</span><span class="combo" id="combo"></span></div>
+      <div class="opts" id="opts"><div class="waiting">📡 ממתין לחיבור...</div></div>
+    </div>`;
+}
+
+async function startCall() {
+  const P = PERSONAS[S.sel.persona], V = VICTIMS[S.sel.victim];
+  hush();
+  G = { P, V, vk: S.sel.victim, rage: 0, sus: 0, combo: 0, maxCombo: 0, turns: 0, flops: 0, timeouts: 0, killers: 0,
+        used: new Set(), usedTraps: new Set(), over: false, waiting: false, raf: 0, clockId: 0, t0: 0, opts: [] };
+  const g = G;
+  currentView = "call";
+  S.stats.calls++; save();
+  renderCallScreen();
+  updateMeters();
+  ac(); // unlock audio on user gesture
+
+  // --- Dialing ---
+  const num = "05" + Math.floor(Math.random() * 10) + "-" + Array.from({ length: 7 }, () => Math.floor(Math.random() * 10)).join("");
+  const dialer = $("#dialer");
+  let shown = "#31# ";
+  for (const ch of num) {
+    if (g !== G || g.over) return;
+    shown += ch; dialer.innerHTML = esc(shown) + '<span class="cur">_</span>';
+    if (ch !== "-") sfx.dtmf(ch);
+    await sleep(ch === "-" ? 120 : 95);
+  }
+  $("#callStatus").textContent = "🔔 מצלצל...";
+  for (let i = 0; i < 2; i++) {
+    if (g !== G || g.over) return;
+    sfx.ring(); sys("[RING RING]");
+    await sleep(1500);
+  }
+  if (g !== G || g.over) return;
+  // --- Connected ---
+  sfx.connect();
+  $("#vAvatar").classList.remove("ringing");
+  $("#callStatus").textContent = "🟢 מחובר";
+  dialer.remove();
+  sys("[CLICK] — השיחה התחברה", true);
+  g.t0 = Date.now();
+  g.clockId = setInterval(() => {
+    const s = Math.floor((Date.now() - g.t0) / 1000), el = $("#callTime");
+    if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }, 500);
+  await victimTyping(500);
+  if (g !== G || g.over) return;
+  victimSays(rnd(V.greet));
+  await sleep(350);
+  nextTurn(g);
+}
+
+function nextTurn(g) {
+  if (g !== G || g.over) return;
+  g.opts = buildOptions();
+  const box = $("#opts");
+  box.innerHTML = g.opts.map((o, i) => `
+    <button class="opt" data-a="choose" data-i="${i}">
+      <span class="k">${i + 1}</span><span class="c">${CATS[o.cat].e}</span><span>${esc(o.text)}</span>
+    </button>`).join("");
+  g.waiting = true;
+  startTimer(g);
+}
+
+function startTimer(g) {
+  const total = (g.V.timer + S.upgrades.timer) * 1000;
+  g.tStart = performance.now(); g.tTotal = total;
+  let lastSec = null;
+  const fill = $("#timeFill"), txt = $("#timeTxt");
+  const step = () => {
+    if (g !== G || g.over || !g.waiting) return;
+    const left = Math.max(0, total - (performance.now() - g.tStart));
+    const f = left / total;
+    fill.style.width = (f * 100) + "%";
+    fill.classList.toggle("low", f < .3);
+    const sec = Math.ceil(left / 1000);
+    txt.textContent = sec + "s";
+    if (sec <= 3 && sec !== lastSec && left > 0) { sfx.tick(); lastSec = sec; }
+    if (left <= 0) { onTimeout(g); return; }
+    g.raf = requestAnimationFrame(step);
+  };
+  g.raf = requestAnimationFrame(step);
+}
+
+function lockOptions(g, chosen) {
+  g.waiting = false; cancelAnimationFrame(g.raf);
+  document.querySelectorAll(".opt").forEach((b, i) => { b.disabled = true; b.style.opacity = i === chosen ? "1" : ".35"; });
+}
+function susGain(base) { return base * G.V.para * G.P.sus * (S.upgrades.voice ? .85 : 1); }
+
+async function choose(i) {
+  const g = G;
+  if (!g || g.over || !g.waiting) return;
+  const o = g.opts[i]; if (!o) return;
+  const timeFrac = Math.max(0, 1 - (performance.now() - g.tStart) / g.tTotal);
+  lockOptions(g, i);
+  sfx.click();
+  if (!o.trap) g.used.add(o.text);
+  g.turns++;
+
+  const tic = Math.random() < .4 ? rnd(g.P.tics) : "";
+  addBubble("me", `<div class="who">${g.P.e} אתה</div>${esc(o.text + tic)}`);
+  speak(o.text + tic, g.P.voice);
+  await sleep(450);
+  if (g !== G || g.over) return;
+
+  let tier;
+  if (o.trap || o.eff < 13) {
+    tier = "flop";
+    g.combo = 0; g.flops++;
+    g.rage += 2;
+    g.sus += susGain(28);
+    sfx.bad(); sfx.crickets();
+    floatText(rnd(["[AWKWARD SILENCE]", "[CRICKETS 🦗]", "[*SIGH*]"]), { cls: "cold" });
+    shake(false);
+  } else {
+    const killer = o.eff >= 22;
+    const speed = 1 + .3 * timeFrac;
+    const comboMul = 1 + .15 * g.combo;
+    const gain = o.eff * g.V.tough * speed * (killer ? comboMul : .75);
+    g.rage += gain;
+    if (killer) {
+      tier = "kill"; g.combo++; g.killers++; g.maxCombo = Math.max(g.maxCombo, g.combo);
+      g.sus = Math.max(0, g.sus - 5);
+      sfx.good(); sfx.rage(false);
+      floatText(rnd(VICTORY_SFX), { x: 40 + Math.random() * 20, y: 30 });
+      floatText(`+${Math.round(gain)} 💢`, { cls: "he good", x: 50, y: 42 });
+      burst(KILL_FLOAT, 6 + g.combo * 2, 50, 18);
+      shake(true); flash();
+      if (g.combo >= 2) floatText(`COMBO x${g.combo}!`, { cls: "good", y: 55 });
+      if (g.combo >= 3) unlockAch("combo3");
+      if (g.combo >= 5) unlockAch("combo5");
+    } else {
+      tier = "ok"; g.combo = 0;
+      g.sus += susGain(8);
+      sfx.ok();
+      floatText(`+${Math.round(gain)}`, { cls: "he good", x: 50, y: 42 });
+      shake(false);
+    }
+  }
+  updateMeters();
+
+  if (g.sus >= 100) return endCall(g, false);
+  if (g.rage >= 100) return endCall(g, true);
+
+  await victimTyping(tier === "kill" ? 450 : 750);
+  if (g !== G || g.over) return;
+  const V = g.V;
+  const line = tier === "flop" ? rnd(V.sus) : rnd(g.rage > 66 ? V.high : g.rage > 33 ? V.mid : V.low);
+  victimSays(line, g.rage > 66 && tier !== "flop");
+  if (tier === "kill" && g.rage > 50) sys(rnd(["[RAGE NOISES]", "*טריקה על השולחן*", "[נשימות כבדות]", "[BEEP BEEP BEEP]"]), true);
+  await sleep(300);
+  nextTurn(g);
+}
+
+async function onTimeout(g) {
+  if (g !== G || g.over || !g.waiting) return;
+  lockOptions(g, -1);
+  g.timeouts++; g.combo = 0; g.turns++;
+  g.sus += susGain(22);
+  sys("[...שקט מביך...] ⌛", true);
+  sfx.crickets();
+  floatText("[DEAD AIR]", { cls: "cold" });
+  updateMeters();
+  if (g.sus >= 100) return endCall(g, false);
+  await victimTyping(600);
+  if (g !== G || g.over) return;
+  victimSays(rnd(g.V.timeout));
+  await sleep(300);
+  nextTurn(g);
+}
+
+async function endCall(g, win, quit) {
+  if (g.over) return;
+  g.over = true; g.waiting = false;
+  cancelAnimationFrame(g.raf); clearInterval(g.clockId);
+  $("#opts") && ($("#opts").innerHTML = `<div class="waiting">${win ? "💥💥💥" : "📵"}</div>`);
+  const V = g.V;
+  if (quit) {
+    sfx.busy(); hush();
+  } else if (win) {
+    await victimTyping(350);
+    victimSays(rnd(V.explode), true);
+    sfx.rage(true); shake(true); flash();
+    burst(["💥", "🤬", "🔥", "💢", "📞", "😡", "🤯"], 30, 50, 35);
+    floatText("[RAGE NOISES]", { y: 30 }); floatText("[TELEPHONE SLAM]", { y: 50 });
+    await sleep(900);
+    sfx.slam();
+    sys("[טוּט... טוּט... טוּט...]", true);
+    sfx.busy();
+    await sleep(1600);
+  } else {
+    await victimTyping(500);
+    victimSays(rnd(V.caught));
+    sys("[CLICK] — הקורבן ניתק", true);
+    sfx.busy();
+    await sleep(1800);
+  }
+  if (g !== G) return;
+  showResult(g, win, quit);
+}
+
+function showResult(g, win, quit) {
+  const V = g.V, newAch = [];
+  const add = id => { const a = unlockAch(id); if (a) newAch.push(a); };
+  let earn = 0, breakdown = [];
+  if (win) {
+    const base = V.reward;
+    const comboB = 1 + .1 * g.maxCombo;
+    const perfect = g.flops + g.timeouts === 0;
+    const fast = g.turns <= 4;
+    const tyc = 1 + .25 * S.upgrades.tycoon;
+    earn = Math.round(base * comboB * (perfect ? 1.5 : 1) * (fast ? 1.25 : 1) * tyc);
+    breakdown.push(["פרס בסיס", `🪙 ${base}`], ["בונוס קומבו (מקס׳ " + g.maxCombo + ")", `×${comboB.toFixed(1)}`]);
+    if (perfect) breakdown.push(["💎 שיחה מושלמת", "×1.5"]);
+    if (fast) breakdown.push(["⚡ מהיר", "×1.25"]);
+    if (tyc > 1) breakdown.push(["💼 חוזה טייקון", `×${tyc}`]);
+    S.stats.wins++;
+    if (!S.beaten.includes(g.vk)) S.beaten.push(g.vk);
+    add("first");
+    if (perfect) add("perfect");
+    if (fast) add("speedy");
+    if (g.vk === "stern") add("doc");
+    if (g.sus >= 80) add("close");
+  } else if (!quit) {
+    earn = Math.round(V.reward * .25 * clamp(g.rage, 0, 100) / 100);
+    breakdown.push(["פרס ניחומים (לפי עצבים)", `🪙 ${earn}`]);
+    add("caught");
+  }
+  S.stats.bestCombo = Math.max(S.stats.bestCombo, g.maxCombo);
+  S.coins += earn; S.earned += earn;
+  newAch.push(...checkGlobalAchs());
+  save();
+  currentView = "result";
+  if (earn) setTimeout(sfx.coin, 200);
+
+  const title = win ? "הקורבן התפוצץ!" : quit ? "ניתקת באמצע" : "נתפסת!";
+  const emoji = win ? "🤯" : quit ? "📵" : "🕵️";
+  const quote = win ? rnd(["אגדה. האגדות ידברו על השיחה הזאת.", "ושוב, השכנים שמעו הכל.", "הוא עדיין צועק על הטלפון המנותק.", "מישהו צריך לקנות לו טלפון חדש."])
+    : quit ? "לפעמים גם הגיבורים הגדולים בורחים." : rnd(["תרגל את המבטא ונסה שוב.", "פחות קלישאות, יותר הזיות.", "טיפ: חפש את נקודות התורפה האדומות."]);
+  screen.innerHTML = `
+    <div class="result">
+      <div class="big">${emoji}</div>
+      <h1 class="${win ? "win" : "lose"}">${title}</h1>
+      <div class="quote">״${quote}״</div>
+      <div class="earn">+${fmt(earn)} 🪙</div>
+      <div class="statbox">
+        <div class="r"><span>קורבן</span><b>${V.e} ${V.n}</b></div>
+        <div class="r"><span>מד עצבים סופי</span><b>${Math.round(clamp(g.rage, 0, 100))}%</b></div>
+        <div class="r"><span>מד חשד סופי</span><b>${Math.round(clamp(g.sus, 0, 100))}%</b></div>
+        <div class="r"><span>משפטים / קטלניים</span><b>${g.turns} / ${g.killers}</b></div>
+        <div class="r"><span>פספוסים / שתיקות</span><b>${g.flops} / ${g.timeouts}</b></div>
+        ${breakdown.map(([a, b]) => `<div class="r"><span class="muted">${a}</span><b>${b}</b></div>`).join("")}
+      </div>
+      ${newAch.length ? `<div class="statbox"><b style="color:var(--yellow)">🏆 הישגים חדשים</b>${newAch.map(a => `<div>${a.e} ${a.n} <span class="muted">+50</span></div>`).join("")}</div>` : ""}
+      <button class="btn primary" data-a="dial">📞 שוב! אותו קורבן</button>
+      <div class="grid"><button class="btn" data-a="select">🎯 קורבן אחר</button><button class="btn" data-a="home">🏠 בית</button></div>
+    </div>`;
+  if (win) burst(["🪙", "💰", "✨"], 16, 50, 25);
+}
+
+// =========================================================
+//  EVENTS
+// =========================================================
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
+  const a = el.dataset.a, k = el.dataset.k;
+  if (a !== "choose") sfx.click();
+  switch (a) {
+    case "home": hush(); go("home"); break;
+    case "select": go("select"); break;
+    case "shop": go("shop"); break;
+    case "ach": go("ach"); break;
+    case "tab": renderShop(k); break;
+    case "sound": S.sound = !S.sound; save(); renderHome(); break;
+    case "tts":
+      S.tts = !S.tts; save(); renderHome();
+      if (S.tts) speak("שלום! זה הקול של המתיחות.", { pitch: 1, rate: 1 });
+      if (S.tts && !("speechSynthesis" in window)) toast("הדפדפן שלך לא תומך בדיבור 😢");
+      break;
+    case "pick-p":
+      if (!S.personas.includes(k)) { shopTab = "personas"; toast(`🔒 ${PERSONAS[k].n} נפתח בחנות ב-🪙${fmt(PERSONAS[k].cost)}`); }
+      S.sel.persona = k; save(); renderSelect(); break;
+    case "pick-v":
+      if (!S.victims.includes(k)) { shopTab = "victims"; toast(`🔒 ${VICTIMS[k].n} נפתח בחנות ב-🪙${fmt(VICTIMS[k].cost)}`); }
+      S.sel.victim = k; save(); renderSelect(); break;
+    case "dial":
+      if (S.personas.includes(S.sel.persona) && S.victims.includes(S.sel.victim)) startCall();
+      break;
+    case "hangup": if (G && !G.over) endCall(G, false, true); break;
+    case "choose": choose(+el.dataset.i); break;
+    case "buy-p": buy(S.personas, k, PERSONAS[k].cost); break;
+    case "buy-v": buy(S.victims, k, VICTIMS[k].cost); break;
+    case "buy-k": buy(S.packs, k, PACKS[k].cost); break;
+    case "buy-u": {
+      const lvl = S.upgrades[k], cost = UPGRADES[k].costs[lvl];
+      if (cost != null && S.coins >= cost) { S.coins -= cost; S.upgrades[k]++; save(); sfx.coin(); renderShop(); }
+      break;
+    }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (currentView === "call" && ["1", "2", "3"].includes(e.key)) choose(+e.key - 1);
+});
+
+go("home");
+</script>
+</body>
+</html>
